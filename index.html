@@ -173,11 +173,15 @@ const living=()=>[0,1,2,3].filter(i=>G.p[i].used&&G.p[i].on&&G.p[i].hp>0);
 const squad=()=>G?G.p.filter(q=>q.used).length:1;
 const player=used=>({used,on:used,hp:100,score:0,kills:0});
 function newGame(diff,slots){G={diff,stage:0,p:[0,1,2,3].map(i=>player(slots?slots.includes(i):i===0)),z:[],queue:[],spawnT:0,banner:'',bannerT:0,over:false,clear:false,turn:0};nextId=1;nextStage();}
-function stageList(n){const d=DIFF[G.diff],total=Math.max(3,Math.round((3+2*n)*d.count*(1+.5*(squad()-1)))),l=[];
-  for(let i=0;i<total;i++){const r=Math.random();l.push(n>=4&&r<.13?2:n>=2&&r<.38?1:0);}
-  if(n%5===0)l.push(3);return l;}
+/* zombi çeşitleri zorluktan bağımsız: her modda ilk stage'den itibaren hepsi gelir, patron her 3. stage'de */
+function stageList(n){const d=DIFF[G.diff],total=Math.max(4,Math.round((3+2*n)*d.count*(1+.5*(squad()-1)))),
+    run=Math.max(1,Math.round(total*.25)),big=Math.max(1,Math.round(total*(n>=4?.2:.15))),l=[];
+  for(let i=0;i<total;i++)l.push(i<run?1:i<run+big?2:0);
+  for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]];}
+  const w=l.indexOf(0);if(w>0)[l[0],l[w]]=[l[w],l[0]];
+  if(n%3===0)l.push(3);return l;}
 function nextStage(){G.stage++;if(G.stage>1)for(const q of G.p)if(q.used&&q.hp<=0)q.hp=50;
-  G.queue=stageList(G.stage);G.spawnT=2.2;G.clear=false;G.banner='STAGE '+G.stage+(G.stage%5===0?'\nPATRON GELİYOR':'');G.bannerT=2.2;SND.stage();}
+  G.queue=stageList(G.stage);G.spawnT=2.2;G.clear=false;G.banner='STAGE '+G.stage+(G.stage%3===0?'\nPATRON GELİYOR':'');G.bannerT=2.2;SND.stage();}
 function spawn(type){const t=TYPES[type],spread=!gyro?.5:G.stage<3?1.0:G.stage<6?1.5:2.2;
   const hp=Math.round(t.hp*(1+(G.stage-1)*.07));
   const l=living();G.z.push({id:nextId++,tg:l.length?l[G.turn++%l.length]:0,t:type,a:wrap((gyro?yaw():0)+rand(-spread,spread)),d:rand(11,15),hp,max:hp,ph:rand(0,TAU),dead:0,atk:.6,flash:0});}
