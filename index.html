@@ -444,7 +444,7 @@ function onHost(t,d){if(role!=='guest')return;
   if(d.t==='l'){const n=d.ids.filter(Boolean).length+1,msg=`Oyuncu ${slot+1} sensin. Oyuncular: ${n}/4. Kurucunun başlatması bekleniyor…`;
     if(!net.joined){net.joined=true;lobby('Katıldın!',msg);}else $('lobMsg').textContent=msg;return;}
   if(d.t!=='s')return;
-  const ps=d.p.map(([used,on,hp,score,kills])=>({used:!!used,on:!!on,hp,score,kills}));
+  const ps=d.p.map(([used,on,hp,score,kills])=>({used:!!used,on:!!on,hp:+hp||0,score:+score||0,kills:+kills||0}));
   if(d.game!==net.game){if(d.over)return;net.game=d.game;net.last=0;net.joined=net.started=true;G={diff:d.diff,stage:d.stage,p:ps,z:[],queue:[],banner:'',over:false,left:0};lastHp=ps[slot].hp;begin();}
   if(!G||d.seq<=net.last)return;net.last=d.seq;
   if(d.stage!==G.stage)SND.stage();
