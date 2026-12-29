@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0f0c;color:#eef3ea;font:15px/1.45 system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-video,#cv{position:fixed;inset:0;width:100%;height:100%}
+video,#cv,#gl{position:fixed;inset:0;width:100%;height:100%}
 video{object-fit:cover}
 #cv{touch-action:none}
 [hidden]{display:none!important}
@@ -45,6 +45,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 #hurt{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 90px 30px #b00;opacity:0}
 </style></head><body>
 <video id="cam" playsinline muted autoplay hidden></video>
+<canvas id="gl" hidden></canvas>
 <canvas id="cv"></canvas>
 <div id="hurt"></div>
 <div id="hud" hidden>
@@ -59,15 +60,25 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 
 <div class="screen" id="sMenu">
   <h1>ZOMBIE<span>X</span></h1>
-  <p class="muted">Kameranı aç, zombiler odana gelsin.</p>
+  <p class="muted">Modunu seç</p>
   <div class="col">
-    <button class="go" id="bSingle">Tek Kişi</button>
-    <button id="bCoop">Birlikte (2-4 kişi)</button>
+    <button class="go" id="bStory">🏰 Hikâye Modu<br><small>Zindanda ilerle · tek kişi</small></button>
+    <button id="bCam">📷 Kamera Modu<br><small>Zombiler odana gelsin · 1-4 kişi</small></button>
     <button id="bHow">Nasıl oynanır?</button>
     <button id="bSound"></button>
   </div>
   <p class="muted" id="bestT"></p>
   <p class="muted">Hazırlayan ve programlayan: <strong>Mustafa Çiçekli</strong></p>
+</div>
+<div class="screen" id="sStory" hidden>
+  <h2>Hikâye Modu</h2>
+  <p class="muted">Bölüm 1: Zindan. Karakterin kendi yürür; zombiye dokun, ateş etsin.</p>
+  <div class="row" id="diff3"></div>
+  <div class="col"><button class="go" id="bStoryGo">Başla</button><button data-back>Geri</button></div>
+</div>
+<div class="screen" id="sCam" hidden>
+  <h2>Kamera Modu</h2>
+  <div class="col"><button class="go" id="bSingle">Tek Kişi</button><button id="bCoop">Birlikte (2-4 kişi)</button><button data-back>Geri</button></div>
 </div>
 <div class="screen" id="sHow" hidden>
   <h2>Nasıl oynanır?</h2>
@@ -106,7 +117,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
   <div class="col"><button class="go" id="bResume">Devam et</button><button id="bMenu">Ana menü</button></div>
 </div>
 <div class="screen" id="sOver" hidden>
-  <h1>ÖLDÜN</h1>
+  <h1 id="overH">ÖLDÜN</h1>
   <p id="overT"></p>
   <div class="col"><button class="go" id="bAgain">Tekrar oyna</button><button id="bMenu2">Ana menü</button></div>
 </div>
@@ -288,7 +299,7 @@ for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.po
 addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- arayüz ---------- */
-const SCREENS=['sMenu','sHow','sSingle','sCoop','sLobby','sPause','sOver'];
+const SCREENS=['sMenu','sStory','sCam','sHow','sSingle','sCoop','sLobby','sPause','sOver'];
 function show(id){for(const s of SCREENS)$(s).hidden=s!==id;}
 function hud(){if(!G)return;const k=prefs.weapon,w=WEAPONS[k],me=meSlot(),my=G.p[me];
   $('stageT').textContent='STAGE '+G.stage;const i=$('hp').firstChild;i.style.width=my.hp+'%';i.style.background=my.hp<30?'#e2493d':'#8ee03c';
@@ -301,9 +312,9 @@ function hud(){if(!G)return;const k=prefs.weapon,w=WEAPONS[k],me=meSlot(),my=G.p
 function setWeapon(k){prefs.weapon=k;save('zombiex-ayar',prefs);reloadT=0;cool=.15;swing=0;for(const b of $('bar').children)b.setAttribute('aria-pressed',b.dataset.k===k);hud();}
 for(const k in WEAPONS){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML='<b>'+WEAPONS[k].i+'</b>'+WEAPONS[k].n;b.onclick=()=>setWeapon(k);$('bar').appendChild(b);}
 function diffButtons(box){for(const k in DIFF){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=DIFF[k].n;b.onclick=()=>{prefs.diff=k;save('zombiex-ayar',prefs);syncDiff();};$(box).appendChild(b);}}
-function syncDiff(){for(const id of ['diff1','diff2'])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.k===prefs.diff);}
-diffButtons('diff1');diffButtons('diff2');syncDiff();
-function menu(){running=false;lock=null;paused=false;G=null;netClose();role='solo';stopCamera();$('hud').hidden=true;parts=[];floats=[];unlock();show('sMenu');
+function syncDiff(){for(const id of ['diff1','diff2','diff3'])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.k===prefs.diff);}
+diffButtons('diff1');diffButtons('diff2');diffButtons('diff3');syncDiff();
+function menu(){Story.stop();running=false;lock=null;paused=false;G=null;netClose();role='solo';stopCamera();$('hud').hidden=true;parts=[];floats=[];unlock();show('sMenu');
   const b=load('zombiex-rekor',null);$('bestT').textContent=b?`En iyi: Stage ${b.stage} · ${b.score} puan`:'';$('bSound').textContent='Ses: '+(prefs.sound?'Açık':'Kapalı');}
 let wake=null;
 async function keepAwake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -313,21 +324,22 @@ function permissions(){audio();startGyro();return startCamera();}
 function begin(){yaw0=gyro?rawYaw:null;drag=0;running=true;paused=false;parts=[];floats=[];reloadT=0;cool=.3;lock=null;hurtA=0;
   for(const k in WEAPONS)if(WEAPONS[k].mag)ammo[k]=WEAPONS[k].mag;
   show(null);$('hud').hidden=false;$('note').textContent=camErr;if(camErr)setTimeout(()=>{if($('note').textContent===camErr)$('note').textContent=''},5000);setWeapon(prefs.weapon);keepAwake();}
-function gameOver(){if(!running)return;running=false;lock=null;$('hud').hidden=true;const me=meSlot(),my=G.p[me];
+function gameOver(){if(!running)return;$('overH').textContent='ÖLDÜN';running=false;lock=null;$('hud').hidden=true;const me=meSlot(),my=G.p[me];
   const best=load('zombiex-rekor',null);if(!best||G.stage>best.stage||(G.stage===best.stage&&my.score>best.score))save('zombiex-rekor',{stage:G.stage,score:my.score});
   let t=`Stage ${G.stage} · ${my.kills} zombi · ${my.score} puan`;
   if(squad()>1)t='Stage '+G.stage+'\n'+G.p.map((q,j)=>({q,j})).filter(o=>o.q.used).sort((a,b)=>b.q.score-a.q.score).map(({q,j},n)=>`${n+1}. ${j===me?'Sen':'Oyuncu '+(j+1)}: ${q.kills} zombi · ${q.score} puan`).join('\n');
   $('overT').textContent=t;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=role==='guest';show('sOver');}
 $('bSingle').onclick=()=>show('sSingle');$('bCoop').onclick=()=>{$('coopMsg').textContent='';show('sCoop')};$('bHow').onclick=()=>show('sHow');
+$('bStory').onclick=()=>show('sStory');$('bCam').onclick=()=>show('sCam');$('bStoryGo').onclick=()=>Story.start();
 $('bSound').onclick=()=>{prefs.sound=!prefs.sound;save('zombiex-ayar',prefs);$('bSound').textContent='Ses: '+(prefs.sound?'Açık':'Kapalı');};
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>show('sMenu');
 $('bStart').onclick=async()=>{$('bStart').disabled=true;await permissions();$('bStart').disabled=false;role='solo';newGame(prefs.diff);begin();};
-$('quit').onclick=()=>{paused=true;$('pauseT').textContent=role==='solo'?'Duraklatıldı':'Menü (oyun devam ediyor)';show('sPause');};
-$('bResume').onclick=()=>{paused=false;show(null);};
+$('quit').onclick=()=>{paused=true;Story.pause(true);$('pauseT').textContent=role==='solo'?'Duraklatıldı':'Menü (oyun devam ediyor)';show('sPause');};
+$('bResume').onclick=()=>{paused=false;Story.pause(false);show(null);};
 $('bMenu').onclick=$('bMenu2').onclick=menu;
-$('bAgain').onclick=()=>{if(role==='host')startCoop(G.diff);else{newGame(G.diff);begin();}};
+$('bAgain').onclick=()=>{if(Story.on){Story.start();return;}if(role==='host')startCoop(G.diff);else{newGame(G.diff);begin();}};
 $('reload').onclick=reload;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(running&&role==='solo'&&!paused)$('quit').onclick();}else if(running)keepAwake();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Story.on&&!$('hud').hidden)$('quit').onclick();else if(running&&role==='solo'&&!paused)$('quit').onclick();}else if(running)keepAwake();});
 
 /* ---------- döngü ---------- */
 let prev=0,lastHp=100;
@@ -341,7 +353,7 @@ function step(dt){if(!G||!running)return;
   hud();if(G.over){if(role==='host')hostSend();gameOver();}}
 function frame(t){const dt=Math.min(.05,(t-prev)/1000||0);prev=t;
   step(dt);recoil=Math.max(0,recoil-dt*6);swing=Math.max(0,swing-dt*4);flash-=dt;hurtA=Math.max(0,hurtA-dt*1.8);shake=Math.max(0,shake-dt*3);$('hurt').style.opacity=hurtA*.8;
-  if(G||stream)render(dt,t);else c.clearRect(0,0,W,H);requestAnimationFrame(frame);}
+  if(typeof Story!=='undefined'&&Story.on)Story.frame(dt,t);else if(G||stream)render(dt,t);else c.clearRect(0,0,W,H);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 
 /* ---------- 2 kişi: kısa kodla, herkese açık MQTT sunucuları üzerinden ---------- */
@@ -462,13 +474,14 @@ $('bHost').onclick=()=>{const p=permissions();p.then(host);};
 $('bJoin').onclick=join;$('code').onkeydown=e=>{if(e.key==='Enter')join()};
 $('bGo').onclick=()=>{if(guestCount())startCoop();};
 $('bLeave').onclick=()=>{menu();};
-menu();
 </script>
+<script src="hikaye.js"></script>
+<script>menu();</script>
 <script>
 /* Yenilikler: kullanıcıya görünen her güncellemede listenin BAŞINA yeni kayıt ekleyin (id bir artar).
    Görülmemiş kayıtlar açılışta bir kez gösterilir. */
 (()=>{
-const KEY='zombiex.yenilik',NEWS=[{"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+const KEY='zombiex.yenilik',NEWS=[{"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
 let seen;try{seen=+localStorage.getItem(KEY)||0}catch(e){return}
 const list=NEWS.filter(n=>n.id>seen);if(!list.length)return;
 const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};

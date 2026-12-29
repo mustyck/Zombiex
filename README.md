@@ -1,6 +1,6 @@
 # ZombieX
 
-Kameralı zombi oyunu (tek kişi veya 2 kişi birlikte).
+Zombi oyunu: Hikâye Modu (kamerasız) ve Kamera Modu (1-4 kişi).
 
 Oyna: https://mustyck.github.io/Zombiex/
 
