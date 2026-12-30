@@ -37,8 +37,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 #banner{position:absolute;left:0;right:0;top:24%;text-align:center;font:900 38px/1.15 Impact,"Arial Black",sans-serif;text-shadow:0 3px 0 #7a1010,0 0 12px #000;white-space:pre-line}
 #note{position:absolute;left:12px;right:12px;top:calc(92px + env(safe-area-inset-top));text-align:center;font-size:13px;text-shadow:0 1px 3px #000;color:#ffe08a}
 #bar{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));display:flex;gap:5px}
-#bar button{flex:1;padding:6px 0;font-size:11px;background:rgba(10,16,11,.72);min-width:0}
-#bar button b{display:block;font-size:20px;line-height:1.1}
+#bar button{flex:1;padding:14px 0;font-size:13px;background:rgba(10,16,11,.72);min-width:0}
 #bar button[aria-pressed=true]{background:#5fae22}
 #ammo{position:absolute;left:8px;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;font:800 26px ui-monospace,monospace;text-shadow:0 1px 3px #000}
 #reload{font-size:14px;padding:8px 12px;background:rgba(10,16,11,.72)}
@@ -73,7 +72,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 </div>
 <div class="screen" id="sStory" hidden>
   <h2>Hikâye Modu</h2>
-  <p class="muted">Zindan: 5 kapı, sonunda büyük patron. Karakterin kendi yürür; zombiye dokun, ateş etsin.</p>
+  <p class="muted">Zindan: 5 kapı, sonunda büyük patron. Karakterin kendi yürür; nişanı sürükleyip zombinin üstüne getir.</p>
   <div class="row" id="diff3"></div>
   <div class="col"><button class="go" id="bStoryGo">Başla</button><button data-back>Geri</button></div>
 </div>
@@ -84,7 +83,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 <div class="screen" id="sHow" hidden>
   <h2>Nasıl oynanır?</h2>
   <p>Telefonu dik tut ve sağa sola dönerek zombileri ara. Ekran kenarındaki kırmızı ok, o tarafta zombi olduğunu gösterir.</p>
-  <p>Zombiye <b>bir kez dokun</b>: silah ona kilitlenir ve ölene kadar kendiliğinden ateş eder. <b>Kafasına</b> dokunursan çok daha fazla hasar verirsin. Boş yere dokunursan ateş durur.</p>
+  <p>Parmağını ekranda sürükleyerek <b>+ nişanı</b> hareket ettir. Nişan zombinin üstüne gelince silah kendiliğinden ateş eder; <b>kafasında</b> tutarsan çok daha fazla hasar verirsin.</p>
   <p>Bıçak ve samuray kılıcı yalnız yakındaki zombiye yetişir. Samuray aynı anda birkaç zombiyi keser.</p>
   <p class="muted">Oynarken etrafına dikkat et: yürüme, merdiven ve yol kenarında oynama.</p>
   <div class="col"><button data-back>Geri</button></div>
@@ -131,11 +130,11 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const prefs=Object.assign({sound:true,diff:'orta',weapon:'tabanca'},load('zombiex-ayar',{}));
 const DIFF={kolay:{n:'Kolay',speed:.75,dmg:.6,count:.8},orta:{n:'Orta',speed:1,dmg:1,count:1},zor:{n:'Zor',speed:1.3,dmg:1.5,count:1.35}};
 const WEAPONS={
-  bicak:{n:'Bıçak',i:'🔪',melee:2.8,dmg:60,cd:.3},
-  samuray:{n:'Samuray',i:'⚔️',melee:3.8,dmg:130,cd:.65,wide:.34},
-  tabanca:{n:'Tabanca',i:'🔫',dmg:34,cd:.26,mag:12,re:1.1},
-  tufek:{n:'Tüfek',i:'🎯',dmg:24,cd:.11,mag:30,re:1.8,auto:true},
-  pompali:{n:'Pompalı',i:'💥',dmg:120,cd:.8,mag:6,re:2,spread:.16}};
+  bicak:{n:'Bıçak',melee:2.8,dmg:60,cd:.3},
+  samuray:{n:'Samuray',melee:3.8,dmg:130,cd:.65,wide:.34},
+  tabanca:{n:'Tabanca',dmg:34,cd:.26,mag:12,re:1.1},
+  tufek:{n:'Tüfek',dmg:24,cd:.11,mag:30,re:1.8,auto:true},
+  pompali:{n:'Pompalı',dmg:120,cd:.8,mag:6,re:2,spread:.16}};
 const TYPES=[{hp:60,speed:.8,size:1,pts:10},{hp:40,speed:1.7,size:.95,pts:15},{hp:210,speed:.55,size:1.25,pts:35},{hp:900,speed:.5,size:1.7,pts:200}];
 
 /* ---------- zombi resimleri (hareketli) ---------- */
@@ -222,7 +221,7 @@ function damage(id,dmg,who){const z=G.z.find(z=>z.id===id);if(!z||z.dead||G.p[wh
 
 /* ---------- ekran ---------- */
 const cv=$('cv'),c=cv.getContext('2d');let W=0,H=0,F=0;
-function resize(){const r=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);F=Math.max(W,H*.55)/2/Math.tan(32*Math.PI/180);aim={x:W*.6,y:H*.5};}
+function resize(){const r=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);F=Math.max(W,H*.55)/2/Math.tan(32*Math.PI/180);aim={x:W/2,y:H*.5};}
 addEventListener('resize',resize);resize();
 function project(z){const rel=wrap(z.a-yaw());if(Math.abs(rel)>1.25)return null;const t=TYPES[z.t],a=artOf(z),x=W/2+F*Math.tan(rel),h=F*1.75*t.size/Math.max(1,z.d*Math.cos(rel))*.82,
   feet=H*.43+F*1.15/Math.max(1,z.d),w=h*a.k*a.ar,[hx,up]=a.head[frameOf(z,a,z.d<1.6)];return{x,feet,h,w,rel,a,head:{x:x+(hx-.5)*w,y:feet-h*up,r:h*a.hr},body:x+(a.bx-.5)*w};}
@@ -236,7 +235,7 @@ function drawZombie(z,p){const h=p.h,w=p.w,t=z.t,a=p.a,dead=z.dead,step=Math.sin
   else{const lunge=z.d<1.6?Math.max(0,Math.sin(z.ph*1.6))*.07:0;c.translate(step*h*.012,-Math.abs(step)*h*.018);c.rotate(step*.035);c.scale(1+lunge,1+lunge);}
   if(a.im.complete&&a.im.naturalWidth){const f=frameOf(z,a,z.d<1.6),sw=a.im.width/8,sh=a.im.height/2,sx=f%8*sw,sy=(f>>3)*sh,ch=h*a.k;
     c.drawImage(a.im,sx,sy,sw,sh,-w/2,-ch,w,ch);
-    if(z.flash>0&&a.white){c.globalAlpha*=.35;c.drawImage(a.white,sx,sy,sw,sh,-w/2,-ch,w,ch);}}
+    if(z.flash>0&&a.white){c.globalAlpha*=.18;c.drawImage(a.white,sx,sy,sw,sh,-w/2,-ch,w,ch);}}
   else{c.fillStyle='#31402c';c.beginPath();c.ellipse(0,-h*.42,w*.22,h*.4,0,0,TAU);c.arc(0,-h*.89,h*.09,0,TAU);c.fill();}
   c.restore();
   if(!dead&&(t>=2||z.hp<z.max)){const bw=Math.max(30,h*.34),by=p.feet-h*1.04;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(p.head.x-bw/2,by,bw,5);c.fillStyle='#e2493d';c.fillRect(p.head.x-bw/2,by,bw*z.hp/z.max,5);}
@@ -244,22 +243,16 @@ function drawZombie(z,p){const h=p.h,w=p.w,t=z.t,a=p.a,dead=z.dead,step=Math.sin
 function drawScene(t){if(stream)return;const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1020');g.addColorStop(.45,'#1d2a33');g.addColorStop(.46,'#121a12');g.addColorStop(1,'#050805');c.fillStyle=g;c.fillRect(0,0,W,H);
   const mx=W*.7-yaw()*F;c.fillStyle='#e8e4c8';c.beginPath();c.arc(mx,H*.14,26,0,TAU);c.fill();
   c.fillStyle='#0b120d';for(let i=-12;i<=12;i++){const rel=wrap(i*.52-yaw());if(Math.abs(rel)>1.1)continue;const x=W/2+F*Math.tan(rel),hh=40+((i*37)%50+50)%50;c.fillRect(x-4,H*.455-hh,8,hh);c.beginPath();c.arc(x,H*.455-hh,18,0,TAU);c.fill();}}
-/* silah ve el resimleri: hepsi aynı kare tuvalden kesildi, sağ alt köşeleri ortaktır.
-   k: ekrandaki büyüklük; mx,my: namlu ucu (tuvalde sağ alt köşeden uzaklık oranı) */
-const HANDS={bicak:{k:.92},tabanca:{k:1.08,mx:.475,my:.508},tufek:{k:.9,mx:.705,my:.73},pompali:{k:.95,mx:.63,my:.705},samuray:{k:.86}};
-for(const n in HANDS){const h=HANDS[n],im=new Image();
-  /* sağ ve alt kenar dışarı uzatılır: silah dönerken kol kesik görünmesin */
-  im.onload=()=>{const w=im.width,ht=im.height,P=300,k=document.createElement('canvas');k.width=w+P;k.height=ht+P;const g=k.getContext('2d');
-    g.drawImage(im,0,0);g.drawImage(im,w-2,0,1,ht,w-1,0,P+1,ht);g.drawImage(k,0,ht-2,w+P,1,0,ht-1,w+P,P+1);h.can=k;h.w=w/1000;h.h=ht/1000;h.p=P/1000;};
-  im.src='img/el-'+n+'.webp';}
-function drawHand(){const w=prefs.weapon,h=HANDS[w];if(!h.can)return;
-  const S=Math.min(W*1.08,H*.62)*h.k,melee=!!WEAPONS[w].melee,sw=swing>0?Math.sin((1-swing)*Math.PI):0;
-  const ang=clamp((aim.x-W*.66)/(W*1.1),-.55,.45)*.22;
-  c.save();c.translate(W+S*.02+recoil*S*.035,H-58+recoil*S*.045);
-  c.rotate(ang+recoil*.07-sw*(w==='samuray'?.6:.35));if(melee)c.translate(-sw*S*.1,-sw*S*.05);
-  c.drawImage(h.can,-h.w*S,-h.h*S,(h.w+h.p)*S,(h.h+h.p)*S);
-  if(flash>0&&h.mx){const mx=-h.mx*S,my=-h.my*S,r=S*(w==='pompali'?.11:.065)*(.7+Math.random()*.6);c.fillStyle='#ffd34d';c.beginPath();for(let i=0;i<14;i++){const a=i/14*TAU,rr=i%2?r*.4:r;c.lineTo(mx+Math.cos(a)*rr,my+Math.sin(a)*rr);}c.fill();c.fillStyle='#fff';c.beginPath();c.arc(mx,my,r*.3,0,TAU);c.fill();}
+/* nişan: parmakla sürüklenir; zombinin üstündeyken kırmızı olur ve silah kendiliğinden çalışır */
+function drawAim(){const x=aim.x,y=aim.y,g=10+recoil*9,L=14;c.save();c.lineCap='round';
+  for(const [col,wd,rad] of [['#000',7,5],[lock?'#ff3b2f':'#fff',3.5,3.5]]){c.strokeStyle=c.fillStyle=col;c.lineWidth=wd;c.beginPath();
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(x+dx*g,y+dy*g);c.lineTo(x+dx*(g+L),y+dy*(g+L));}c.stroke();c.beginPath();c.arc(x,y,rad,0,TAU);c.fill();}
+  if(swing>0){const r=prefs.weapon==='samuray'?W*.3:W*.14;c.strokeStyle='rgba(230,240,255,'+swing+')';c.lineWidth=prefs.weapon==='samuray'?9:5;c.beginPath();c.arc(x,y+r*.6,r,-2.4,-.7);c.stroke();}
   c.restore();}
+function moveAim(dx,dy){const k=1.5,nx=aim.x+dx*k;
+  /* dönme sensörü yoksa nişan kenara dayanınca görüş döner (kamera modu) */
+  if(!gyro&&running&&(nx<24||nx>innerWidth-24))drag=wrap(drag+dx*k/F);
+  aim={x:clamp(nx,24,innerWidth-24),y:clamp(aim.y+dy*k,90,innerHeight-130)};}
 
 function render(dt,t){c.clearRect(0,0,W,H);c.save();if(shake>0)c.translate(rand(-8,8)*shake,rand(-8,8)*shake);drawScene(t);
   let left=0,right=0;
@@ -268,23 +261,17 @@ function render(dt,t){c.clearRect(0,0,W,H);c.save();if(shake>0)c.translate(rand(
   for(const q of parts){q.t-=dt;q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.fillStyle=q.c;c.globalAlpha=clamp(q.t*3,0,1);c.beginPath();c.arc(q.x,q.y,q.r,0,TAU);c.fill();}c.globalAlpha=1;parts=parts.filter(q=>q.t>0);
   c.textAlign='center';c.font='800 18px system-ui';for(const f of floats){f.t-=dt;f.y-=40*dt;c.fillStyle=f.c;c.globalAlpha=clamp(f.t*2,0,1);c.fillText(f.s,f.x,f.y);}c.globalAlpha=1;floats=floats.filter(f=>f.t>0);
   for(const [n,x,dir] of [[left,26,-1],[right,W-26,1]])if(n){const y=H*.45,pl=1+Math.sin(t/150)*.12;c.fillStyle='#e2493d';c.beginPath();c.moveTo(x+dir*18*pl,y);c.lineTo(x-dir*10,y-18*pl);c.lineTo(x-dir*10,y+18*pl);c.fill();c.fillStyle='#fff';c.font='800 14px system-ui';c.fillText(n,x-dir*2,y+5);}
-  if(running&&myHp()>0){if(lock){const q=lockPoint();if(q){c.strokeStyle='#ff4535';c.lineWidth=3;c.beginPath();c.arc(q.x,q.y,16,0,TAU);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(q.x+dx*10,q.y+dy*10);c.lineTo(q.x+dx*24,q.y+dy*24);}c.stroke();}}
-    if(swing>0){c.strokeStyle='rgba(230,240,255,'+swing+')';c.lineWidth=prefs.weapon==='samuray'?9:5;c.lineCap='round';const r=prefs.weapon==='samuray'?W*.3:W*.13;c.beginPath();c.arc(aim.x,aim.y+r*.6,r,-2.4,-.7);c.stroke();}
-    drawHand();}
+  if(running&&myHp()>0)drawAim();
   c.restore();}
 
 /* ---------- saldırı ---------- */
 function blood(x,y,n){for(let i=0;i<n;i++)parts.push({x,y,vx:rand(-190,190),vy:rand(-320,60),r:rand(2,5),t:rand(.3,.7),c:Math.random()<.5?'#a30f0f':'#5d7d24'});}
 function reload(){const w=WEAPONS[prefs.weapon];if(!w.mag||reloadT>0||ammo[prefs.weapon]===w.mag)return;reloadT=w.re;SND.reload();hud();}
-/* dokununca zombiye kilitlenir, silah kendiliğinden ateş eder */
+/* nişanın üstünde durduğu zombi */
 function visible(){return G.z.filter(z=>!z.dead).map(z=>({z,p:project(z)})).filter(o=>o.p&&o.p.x>0&&o.p.x<W).sort((a,b)=>a.z.d-b.z.d);}
-function lockPoint(){if(!lock)return null;const z=G.z.find(z=>z.id===lock.id&&!z.dead);if(!z){lock=null;return null;}const p=project(z);if(!p||p.x<0||p.x>W)return null;
-  return{z,p,x:lock.head?p.head.x:p.body,y:lock.head?p.head.y:p.feet-p.h*.55};}
-function tapTarget(x,y){if(!running||!G||G.over||myHp()<=0)return;
-  let found=null;for(const extra of [2,18,36]){for(const o of visible()){const part=hitTest(o.p,x,y,extra);if(part){found={id:o.z.id,head:part===2};break;}}if(found)break;}
-  lock=found;if(found){const q=lockPoint();if(q)aim={x:q.x,y:q.y};}}
-function autoFire(){if(!lock||!G||G.over||myHp()<=0)return;const q=lockPoint();if(!q)return;aim={x:q.x,y:q.y};
-  const w=WEAPONS[prefs.weapon];if(w.melee&&q.z.d>w.melee)return;attack(q);}
+function aimAt(list){for(const extra of [2,12]){for(const o of list){const part=hitTest(o.p,aim.x,aim.y,extra);if(part)return{o,head:part===2};}}return null;}
+function autoFire(){lock=null;if(!G||G.over||myHp()<=0)return;const a=aimAt(visible());if(!a)return;lock={id:a.o.z.id,head:a.head};
+  const w=WEAPONS[prefs.weapon];if(w.melee&&a.o.z.d>w.melee)return;attack({z:a.o.z,p:a.o.p,x:aim.x,y:aim.y});}
 function attack(t){const k=prefs.weapon,w=WEAPONS[k];if(cool>0||reloadT>0)return;
   if(w.mag){if(ammo[k]<=0){SND.empty();reload();return;}ammo[k]--;}
   cool=w.cd;SND[k]();if(w.melee)swing=1;else{recoil=k==='pompali'?1:k==='tufek'?.35:.6;flash=.07;}
@@ -298,10 +285,9 @@ function attack(t){const k=prefs.weapon,w=WEAPONS[k];if(cool>0||reloadT>0)return
     if(role==='guest'){o.z.flash=.12;out.push([o.z.id,dmg]);}else damage(o.z.id,dmg,0);}
   if(out.length)guestHit(out);
   if(w.mag&&ammo[k]<=0)reload();hud();}
-let downId=null,lastX=0;
-cv.addEventListener('pointerdown',e=>{if(!running||paused)return;audio();downId=e.pointerId;lastX=e.clientX;try{cv.setPointerCapture(downId)}catch(x){}tapTarget(e.clientX,e.clientY);});
-/* dönme sensörü yoksa parmakla sürükleyerek dön */
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==downId)return;const dx=e.clientX-lastX;lastX=e.clientX;if(!gyro)drag=wrap(drag-dx/F*1.4);});
+let downId=null,lastX=0,lastY=0;
+cv.addEventListener('pointerdown',e=>{if(paused||!(running||Story.on))return;audio();downId=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{cv.setPointerCapture(downId)}catch(x){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==downId)return;moveAim(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;});
 for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId===downId)downId=null;});
 addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -317,7 +303,7 @@ function hud(){if(!G)return;const k=prefs.weapon,w=WEAPONS[k],me=meSlot(),my=G.p
   $('ammoT').textContent=w.mag?(reloadT>0?'…':ammo[k]+'/'+w.mag):'∞';$('reload').hidden=!w.mag;
   $('banner').textContent=my.hp<=0&&!G.over?'ÖLDÜN\nsonraki stage\'de dönersin':G.banner;}
 function setWeapon(k){prefs.weapon=k;save('zombiex-ayar',prefs);reloadT=0;cool=.15;swing=0;for(const b of $('bar').children)b.setAttribute('aria-pressed',b.dataset.k===k);hud();}
-for(const k in WEAPONS){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML='<b>'+WEAPONS[k].i+'</b>'+WEAPONS[k].n;b.onclick=()=>setWeapon(k);$('bar').appendChild(b);}
+for(const k in WEAPONS){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=WEAPONS[k].n;b.onclick=()=>setWeapon(k);$('bar').appendChild(b);}
 function diffButtons(box){for(const k in DIFF){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=DIFF[k].n;b.onclick=()=>{prefs.diff=k;save('zombiex-ayar',prefs);syncDiff();};$(box).appendChild(b);}}
 function syncDiff(){for(const id of ['diff1','diff2','diff3'])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.k===prefs.diff);}
 diffButtons('diff1');diffButtons('diff2');diffButtons('diff3');syncDiff();
@@ -328,7 +314,7 @@ async function keepAwake(){try{if(navigator.wakeLock)wake=await navigator.wakeLo
 function unlock(){try{wake&&wake.release()}catch(e){}wake=null;}
 /* kamera ve sensör izni bir dokunuş sırasında istenir */
 function permissions(){audio();startGyro();return startCamera();}
-function begin(){yaw0=gyro?rawYaw:null;drag=0;running=true;paused=false;parts=[];floats=[];reloadT=0;cool=.3;lock=null;hurtA=0;
+function begin(){yaw0=gyro?rawYaw:null;drag=0;running=true;paused=false;parts=[];floats=[];reloadT=0;cool=.3;lock=null;hurtA=0;aim={x:innerWidth/2,y:innerHeight*.5};
   for(const k in WEAPONS)if(WEAPONS[k].mag)ammo[k]=WEAPONS[k].mag;
   show(null);$('hud').hidden=false;$('note').textContent=camErr;if(camErr)setTimeout(()=>{if($('note').textContent===camErr)$('note').textContent=''},5000);setWeapon(prefs.weapon);keepAwake();}
 function gameOver(){if(!running)return;$('bAgain').textContent='Tekrar oyna';$('overH').textContent='ÖLDÜN';running=false;lock=null;$('hud').hidden=true;const me=meSlot(),my=G.p[me];
@@ -482,13 +468,13 @@ $('bJoin').onclick=join;$('code').onkeydown=e=>{if(e.key==='Enter')join()};
 $('bGo').onclick=()=>{if(guestCount())startCoop();};
 $('bLeave').onclick=()=>{menu();};
 </script>
-<script src="hikaye.js?v=5"></script>
+<script src="hikaye.js?v=6"></script>
 <script>menu();</script>
 <script>
 /* Yenilikler: kullanıcıya görünen her güncellemede listenin BAŞINA yeni kayıt ekleyin (id bir artar).
    Görülmemiş kayıtlar açılışta bir kez gösterilir. */
 (()=>{
-const KEY='zombiex.yenilik',NEWS=[{"id": 7, "date": "30 Aralık 2026", "groups": [["Düzeltildi", ["Oyun yeni sürümü kendisi fark edip yenileniyor"]]]}, {"id": 6, "date": "30 Aralık 2026", "groups": [["Yeni", ["Ana menünün altında sürüm bilgisi"]]]}, {"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+const KEY='zombiex.yenilik',NEWS=[{"id": 8, "date": "30 Aralık 2026", "groups": [["Yeni", ["Parmakla sürüklenen + nişan; zombinin üstündeyken ateş eder"]], ["Değişti", ["Silah ve el görselleri kaldırıldı", "Alttaki düğmelerde yalnız silah isimleri"]], ["Düzeltildi", ["Vurulan zombi artık bembeyaz parlamıyor"]]]}, {"id": 7, "date": "30 Aralık 2026", "groups": [["Düzeltildi", ["Oyun yeni sürümü kendisi fark edip yenileniyor"]]]}, {"id": 6, "date": "30 Aralık 2026", "groups": [["Yeni", ["Ana menünün altında sürüm bilgisi"]]]}, {"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
 document.getElementById('verT').textContent=`Sürüm ${NEWS[0].id} · ${NEWS[0].date}`;
 /* yeni sürüm var mı? version.txt, listedeki en büyük id ile aynı olmalı. Telefon eski sayfayı saklamışsa tazeleyip yeniden açar. */
 const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async v=>{

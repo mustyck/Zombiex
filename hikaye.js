@@ -127,8 +127,8 @@ void main(){vec4 c=texture2D(C,U);
  vec3 n=normalize(N),t=normalize(T),b=cross(n,t),m=texture2D(M,U).xyz*2.-1.;vec3 nn=normalize(t*m.x-b*m.y+n*m.z);
  vec3 lit=vec3(.075,.085,.12);
  for(int i=0;i<8;i++){vec3 d=L[i]-P;float r=length(d);lit+=vec3(1.,.66,.40)*F[i]*max(dot(nn,d/r),0.)*2.2/(1.+.22*r+.28*r*r);}
- vec3 e=eye-P;float r=length(e);lit+=(vec3(.55,.58,.66)+vec3(1.3,.9,.4)*muzzle)*max(dot(nn,e/r),0.)*1.5/(1.+.12*r+.09*r*r);
- vec3 col=c.rgb*lit;col=mix(col,vec3(1.),white*.4);col=col/(1.+col*.35)*1.3;
+ vec3 e=eye-P;float r=length(e);lit+=(vec3(.55,.58,.66)+vec3(1.3,.9,.4)*muzzle*.35)*max(dot(nn,e/r),0.)*1.5/(1.+.12*r+.09*r*r);
+ vec3 col=c.rgb*lit;col=mix(col,vec3(1.,.35,.3),white*.22);col=col/(1.+col*.35)*1.3;
  col=mix(vec3(.008,.01,.016),col,clamp(exp(-(r-4.)*.085),0.,1.));gl_FragColor=vec4(col,alpha);}`;
 function init(){if(gl)return true;gl=glc.getContext('webgl',{antialias:true,alpha:false});if(!gl)return false;
   const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;};
@@ -181,15 +181,10 @@ function place(z){const a=artOf(z),h=sizeOf(z),base=point(z.s,z.off),feet=screen
   const [hx,up]=a.head[frameOf(z,a,z.s-S.s<(z.boss?3:1.5))],head={x:x+(hx-.5)*wd,y:feet[1]-px*up,r:px*a.hr},body=x+(a.bx-.5)*wd;
   if(!canSee(eye,[base[0],base[1],base[2]])||x<-wd*.3||x>innerWidth+wd*.3)return null;return{x,feet:feet[1],h:px,w:wd,a,head,body};}
 const visibleZ=()=>S.z.filter(z=>!z.dead).map(z=>({z,p:place(z),d:z.s-S.s})).filter(o=>o.p).sort((a,b)=>a.d-b.d);
-function tap(x,y){if(!on||S.over||S.paused)return;let found=null;
-  for(const extra of [2,18,36]){for(const o of visibleZ()){const part=hitTest(o.p,x,y,extra);if(part){found={id:o.z.id,head:part===2};break;}}if(found)break;}
-  lock=found;aim={x,y};}
-cv.addEventListener('pointerdown',e=>{if(on){audio();tap(e.clientX,e.clientY);}});
 function hit(o,dmg,head){const z=o.z,x=head?o.p.head.x:o.p.body,y=head?o.p.head.y:o.p.feet-o.p.h*.55;
   z.hp-=dmg;z.flash=.12;blood(x,y,head?14:7);floats.push({x:x+rand(-12,12),y:y-10,s:(head?'KAFA! ':'')+dmg,c:head?'#ffd21f':'#fff',t:.6});head?SND.head():SND.hit();
   if(z.hp<=0){z.dead=.001;S.kills++;S.score+=TYPES[z.t].pts;}else if(!z.boss&&z.s-S.s<10)z.s+=z.t>=2?.02:.09;}
-function fire(){if(!lock)return;const list=visibleZ(),t=list.find(o=>o.z.id===lock.id);if(!t){lock=null;return;}
-  aim={x:lock.head?t.p.head.x:t.p.body,y:lock.head?t.p.head.y:t.p.feet-t.p.h*.55};
+function fire(){lock=null;const list=visibleZ(),a=aimAt(list);if(!a)return;const t=a.o;lock={id:t.z.id,head:a.head};
   const k=prefs.weapon,w=WEAPONS[k];if(w.melee&&t.d>w.melee||cool>0||reloadT>0)return;
   if(w.mag){if(ammo[k]<=0){SND.empty();reload();return;}ammo[k]--;}
   cool=w.cd;SND[k]();if(w.melee)swing=1;else{recoil=k==='pompali'?1:k==='tufek'?.35:.6;flash=.07;}
@@ -247,8 +242,7 @@ function overlay(dt){const W=innerWidth,H=innerHeight;c.clearRect(0,0,W,H);
   if(S.fade>0){c.fillStyle=`rgba(0,0,0,${S.fade})`;c.fillRect(0,0,W,H);}
   if(S.over)return;
   const B=S.z.find(z=>z.boss&&!z.dead);if(B){const w=W-60,y=H*.13;c.fillStyle='rgba(0,0,0,.65)';c.fillRect(30,y,w,14);c.fillStyle='#e2493d';c.fillRect(30,y,w*Math.max(0,B.hp/B.max),14);c.fillStyle='#fff';c.font='800 13px system-ui';c.fillText('ZİNDANIN EFENDİSİ',W/2,y-6);}
-  if(lock){c.strokeStyle='#ff4535';c.lineWidth=3;c.beginPath();c.arc(aim.x,aim.y,16,0,TAU);for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(aim.x+x*10,aim.y+y*10);c.lineTo(aim.x+x*24,aim.y+y*24);}c.stroke();}
-  drawHand();}
+  drawAim();}
 function hudStory(){const k=prefs.weapon,w=WEAPONS[k];$('stageT').textContent=`KAPI ${gate+1}/${GATES.length}`;const i=$('hp').firstChild;i.style.width=S.hp+'%';i.style.background=S.hp<30?'#e2493d':'#8ee03c';
   $('leftT').textContent=`Zombi: ${S.kills}/${S.total}`;$('scoreT').textContent='Skor: '+S.score;
   $('ammoT').textContent=w.mag?(reloadT>0?'…':ammo[k]+'/'+w.mag):'∞';$('reload').hidden=!w.mag;$('banner').textContent=S.banner;}
