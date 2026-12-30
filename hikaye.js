@@ -8,7 +8,7 @@ const HALF=1.5,CEIL=3.2;
 const LEGS=[[0,12,0],[1,9,0],[0,10,2.6],[3,11,0],[0,9,2.0],[1,8,0]];
 const DIR=[[0,-1],[1,0],[0,1],[-1,0]];
 /* durulan noktalar (yol üzerindeki metre) ve gelen zombiler: 0 gezen, 1 koşan, 2 iri, 3 patron */
-const STOPS=[{s:2.5,z:[0,0]},{s:11,z:[0,0,1]},{s:21,z:[0,1,0]},{s:33,z:[0,0,2,1]},{s:44,z:[1,0,1,0]},{s:52,z:[2,3,1,0]}];
+const STOPS=[{s:2.5,z:[0,0]},{s:12,z:[0,0,1]},{s:21,z:[0,1,0]},{s:33,z:[0,0,2,1]},{s:44,z:[1,0,1,0]},{s:52,z:[2,3,1,0]}];
 const legs=[],cells=[],torches=[];let END=0;
 {let x=0,z=0,y=0,s=0;for(const [d,len,rise] of LEGS){const [dx,dz]=DIR[d];legs.push({x,z,y,s,dx,dz,len,rise});
   x+=dx*len;z+=dz*len;y+=rise;s+=len;}END=s;}
@@ -114,7 +114,7 @@ function init(){if(gl)return true;gl=glc.getContext('webgl',{antialias:true,alph
   mat.ceil=makeMaterial(blocks(8,6,[82,78,74],[30,28,26]),2.5);mat.rib=makeMaterial(blocks(5,2,[138,128,112],[40,36,30]),3);mat.door=makeMaterial(wood,3);
   const flat=canvasOf(2,new Uint8ClampedArray([128,128,255,255,128,128,255,255,128,128,255,255,128,128,255,255]));mat.flat=texture(flat);
   dyn=gl.createBuffer();build();return true;}
-function sprite(a){let t=sprites.get(a);if(t)return t;if(!a.im.complete||!a.im.naturalWidth)return null;const k=document.createElement('canvas');k.width=k.height=512;k.getContext('2d').drawImage(a.im,0,0,512,512);t=texture(k,{clamp:true});sprites.set(a,t);return t;}
+function sprite(a){let t=sprites.get(a);if(t)return t;if(!a.im.complete||!a.im.naturalWidth)return null;const k=document.createElement('canvas');k.width=2048;k.height=1024;k.getContext('2d').drawImage(a.im,0,0,2048,1024);t=texture(k,{clamp:true});sprites.set(a,t);return t;}
 function draw(buffer,count,col,nor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(loc.t,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(loc.uv,2,gl.FLOAT,false,44,36);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,nor);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,col);gl.drawArrays(gl.TRIANGLES,0,count);}
@@ -148,8 +148,8 @@ function screenOf(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.1)r
 const sizeOf=z=>1.78*Math.min(1.45,TYPES[z.t].size);
 /* zombinin ekrandaki yeri; duvar arkasındaysa null */
 function place(z){const a=artOf(z),h=sizeOf(z),base=point(z.s,z.off),feet=screenOf(base),top=screenOf([base[0],base[1]+h,base[2]]);if(!feet||!top)return null;
-  const px=feet[1]-top[1];if(px<=0)return null;const wd=px*a.ar,x=feet[0];
-  const head={x:x+(a.hx-.5)*wd,y:feet[1]-px*(1-a.hy),r:px*a.hr},body=x+(a.bx-.5)*wd;
+  const px=feet[1]-top[1];if(px<=0)return null;const wd=px*a.k*a.ar,x=feet[0];
+  const [hx,up]=a.head[frameOf(z,a,z.s-S.s<1.5)],head={x:x+(hx-.5)*wd,y:feet[1]-px*up,r:px*a.hr},body=x+(a.bx-.5)*wd;
   if(!canSee(eye,[base[0],base[1],base[2]])||x<-wd*.3||x>innerWidth+wd*.3)return null;return{x,feet:feet[1],h:px,w:wd,a,head,body};}
 const visibleZ=()=>S.z.filter(z=>!z.dead).map(z=>({z,p:place(z),d:z.s-S.s})).filter(o=>o.p).sort((a,b)=>a.d-b.d);
 function tap(x,y){if(!on||S.over||S.paused)return;let found=null;
@@ -201,11 +201,11 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
   const cy=Math.cos(yawC),sy=Math.sin(yawC);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   for(const z of [...S.z].sort((a,b)=>b.s-a.s)){const a=artOf(z),tx=sprite(a);if(!tx)continue;
-    const k=Math.min(1,z.dead*2.2),h=sizeOf(z),wd=h*a.ar,p=point(z.s,z.off),sway=z.dead?0:Math.sin(z.ph)*.035,bob=z.dead?0:Math.abs(Math.sin(z.ph))*.035;
+    const k=Math.min(1,z.dead*2.2),h=sizeOf(z)*a.k,wd=h*a.ar,f=frameOf(z,a,z.s-S.s<1.5),u=f%8/8,v=(f>>3)/2,p=point(z.s,z.off),sway=z.dead?0:Math.sin(z.ph)*.035,bob=z.dead?0:Math.abs(Math.sin(z.ph))*.035;
     /* ölen zombi geriye devrilip solar */
     const hh=h*(1-k*.8),fx=cy*wd/2,fz=sy*wd/2,bx=Math.sin(yawC)*k*h*.5,bz=-Math.cos(yawC)*k*h*.5,y=p[1]+bob;
     gl.uniform1f(loc.white,z.flash>0?1:0);gl.uniform1f(loc.alpha,z.dead?clamp((1.4-z.dead)*1.6,0,1):1);
-    drawQuad([p[0]-fx,y,p[2]-fz],[p[0]+fx,y,p[2]+fz],[p[0]+fx+cy*sway+bx,y+hh,p[2]+fz+sy*sway+bz],[p[0]-fx+cy*sway+bx,y+hh,p[2]-fz+sy*sway+bz],tx,mat.flat);}
+    drawQuad([p[0]-fx,y,p[2]-fz],[p[0]+fx,y,p[2]+fz],[p[0]+fx+cy*sway+bx,y+hh,p[2]+fz+sy*sway+bz],[p[0]-fx+cy*sway+bx,y+hh,p[2]-fz+sy*sway+bz],tx,mat.flat,[[u,v+.5],[u+.125,v+.5],[u+.125,v],[u,v]]);}
   gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.glow,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
   for(const p of torches){const s=.2+.03*Math.sin(t/60+p[0]*5);drawQuad([p[0]-cy*s,p[1]-.12,p[2]-sy*s],[p[0]+cy*s,p[1]-.12,p[2]+sy*s],[p[0]+cy*s,p[1]+.45,p[2]+sy*s],[p[0]-cy*s,p[1]+.45,p[2]-sy*s],mat.flat,mat.flat);}
   gl.depthMask(true);}

@@ -137,15 +137,20 @@ const WEAPONS={
   pompali:{n:'Pompalı',i:'💥',dmg:120,cd:.8,mag:6,re:2,spread:.16}};
 const TYPES=[{hp:60,speed:.8,size:1,pts:10},{hp:40,speed:1.7,size:.95,pts:15},{hp:210,speed:.55,size:1.25,pts:35},{hp:900,speed:.5,size:1.7,pts:200}];
 
-/* ---------- zombi resimleri ---------- */
-/* hx,hy,hr: kafanın yeri (genişlik ve boy oranı), bx: gövde ortası, bw: gövde yarı genişliği (boy oranı), ar: en/boy */
-const art=(src,ar,hx,hy,hr,bx,bw)=>{const im=new Image(),a={im,ar,hx,hy,hr,bx,bw,white:null};
-  im.onload=()=>{a.ar=im.width/im.height;const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const g=k.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,k.width,k.height);a.white=k;};
-  im.src='img/'+src+'.webp';return a;};
-const ART=[[art('gezen1',.45,.50,.11,.075,.50,.17),art('gezen2',.69,.49,.11,.075,.50,.18)],
-  [art('kosan',.59,.18,.10,.085,.52,.20)],
-  [art('iri1',.83,.61,.14,.085,.55,.24),art('iri2',.68,.51,.09,.07,.52,.22)],
-  [art('patron1',1.07,.47,.16,.10,.50,.28),art('patron2',1.18,.51,.13,.085,.55,.28)]];
+/* ---------- zombi resimleri (hareketli) ---------- */
+/* Her dosyada 16 kare var (8 sütun, 2 satır). ar: karenin en/boyu, k: kare boyu / zombi boyu,
+   hr: kafa yarıçapı, bw: gövde yarı genişliği (zombi boyu oranı), w: yürüme kareleri, at: saldırı kareleri */
+/* her karede kafanın yeri: [soldan (kare eni oranı), ayaktan yükseklik (zombi boyu oranı)] */
+const HEADS={"nine":[[0.511,0.904],[0.515,0.904],[0.524,0.901],[0.536,0.901],[0.554,0.901],[0.562,0.901],[0.554,0.909],[0.511,0.928],[0.49,0.929],[0.442,0.939],[0.412,0.939],[0.403,0.939],[0.433,0.955],[0.472,0.966],[0.515,0.971],[0.545,0.974]],"kadin":[[0.475,0.908],[0.475,0.908],[0.466,0.908],[0.461,0.908],[0.452,0.914],[0.461,0.933],[0.493,0.936],[0.525,0.946],[0.535,0.948],[0.553,0.952],[0.525,0.987],[0.479,0.99],[0.443,1.0],[0.42,1.003],[0.416,1.006],[0.457,1.003]],"ogrenci":[[0.522,0.909],[0.526,0.909],[0.539,0.909],[0.556,0.909],[0.582,0.909],[0.591,0.909],[0.565,0.931],[0.517,0.944],[0.499,0.946],[0.453,0.952],[0.422,0.955],[0.401,0.958],[0.397,0.955],[0.422,0.958],[0.483,0.958],[0.53,0.968]],"polis":[[0.464,0.897],[0.446,0.897],[0.415,0.897],[0.384,0.897],[0.362,0.897],[0.371,0.932],[0.42,0.949],[0.478,0.958],[0.498,0.967],[0.527,0.973],[0.531,0.979],[0.496,1.014],[0.426,1.021],[0.388,1.028],[0.366,1.028],[0.357,1.043]],"gomlek":[[0.392,0.904],[0.364,0.906],[0.336,0.912],[0.324,0.91],[0.341,0.946],[0.392,0.955],[0.461,0.96],[0.507,0.963],[0.521,0.963],[0.521,0.957],[0.493,0.997],[0.419,1.0],[0.364,1.008],[0.341,1.006],[0.323,1.0],[0.318,1.025]],"kurt":[[0.499,0.887],[0.498,0.875],[0.496,0.853],[0.492,0.821],[0.483,0.799],[0.483,0.831],[0.529,0.918],[0.638,0.89],[0.673,0.862],[0.694,0.843],[0.64,0.884],[0.566,0.918],[0.522,0.912],[0.504,0.925],[0.488,0.947],[0.481,0.969]],"asker":[[0.498,0.928],[0.5,0.923],[0.503,0.917],[0.492,0.914],[0.472,0.923],[0.461,0.944],[0.472,0.972],[0.342,1.016],[0.353,1.007],[0.389,0.986],[0.397,0.983],[0.387,0.991],[0.366,1.002],[0.345,1.007],[0.324,1.013],[0.309,1.018]],"akrep":[[0.498,0.768],[0.492,0.766],[0.481,0.766],[0.466,0.763],[0.447,0.753],[0.444,0.753],[0.466,0.758],[0.511,0.75],[0.519,0.75],[0.528,0.738],[0.523,0.729],[0.508,0.737],[0.489,0.745],[0.481,0.753],[0.485,0.761],[0.492,0.766]],"coklu":[[0.497,0.937],[0.494,0.938],[0.489,0.941],[0.479,0.947],[0.46,0.958],[0.448,0.966],[0.453,0.995],[0.491,0.984],[0.506,0.972],[0.523,0.964],[0.528,0.972],[0.511,0.989],[0.484,1.003],[0.46,1.02],[0.472,1.032],[0.379,1.06]]};
+const art=(src,ar,k,hr,bw,w,at)=>{const im=new Image(),a={im,ar,k,hr,bx:.5,bw,w,at,head:HEADS[src],white:null};
+  im.onload=()=>{const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const g=k.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,k.width,k.height);a.white=k;};
+  im.src='img/z-'+src+'.webp';return a;};
+const ART=[[art('nine',.583,1.076,.07,.15,[8,15],[9,15]),art('kadin',.631,1.105,.065,.13,[8,15],[9,15]),art('ogrenci',.58,1.073,.07,.15,[8,15],[9,15]),art('polis',.56,1.165,.07,.15,[8,15],[9,15]),art('gomlek',.542,1.133,.07,.15,[3,15],[9,15])],
+  [art('kurt',1.454,1.113,.085,.18,[0,4],[5,15])],
+  [art('asker',.97,1.095,.075,.2,[0,4],[3,15])],
+  [art('akrep',.665,1.064,.08,.22,[0,4],[3,15]),art('coklu',1.028,1.137,.08,.26,[0,4],[3,15])]];
+/* şu an gösterilecek kare: ileri geri oynatılır */
+function frameOf(z,a,near){const [from,to]=near?a.at:a.w,n=to-from,i=Math.floor(z.ph*(near?3:1.7))%(2*n);return from+(i>n?2*n-i:i);}
 /* her telefonda aynı zombi aynı görünsün diye numarasına göre seçilir */
 const artOf=z=>ART[z.t][(z.t===3?Math.floor(z.id/7):z.id)%ART[z.t].length];
 
@@ -219,7 +224,7 @@ const cv=$('cv'),c=cv.getContext('2d');let W=0,H=0,F=0;
 function resize(){const r=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);F=Math.max(W,H*.55)/2/Math.tan(32*Math.PI/180);aim={x:W*.6,y:H*.5};}
 addEventListener('resize',resize);resize();
 function project(z){const rel=wrap(z.a-yaw());if(Math.abs(rel)>1.25)return null;const t=TYPES[z.t],a=artOf(z),x=W/2+F*Math.tan(rel),h=F*1.75*t.size/Math.max(1,z.d*Math.cos(rel))*.82,
-  feet=H*.43+F*1.15/Math.max(1,z.d),w=h*a.ar;return{x,feet,h,w,rel,a,head:{x:x+(a.hx-.5)*w,y:feet-h*(1-a.hy),r:h*a.hr},body:x+(a.bx-.5)*w};}
+  feet=H*.43+F*1.15/Math.max(1,z.d),w=h*a.k*a.ar,[hx,up]=a.head[frameOf(z,a,z.d<1.6)];return{x,feet,h,w,rel,a,head:{x:x+(hx-.5)*w,y:feet-h*up,r:h*a.hr},body:x+(a.bx-.5)*w};}
 /* vuruş bölgesi: baş dairesi ve gövde dikdörtgeni */
 function hitTest(p,x,y,extra){if(Math.hypot(x-p.head.x,y-p.head.y)<p.head.r+extra)return 2;
   if(Math.abs(x-p.body)<p.h*p.a.bw+extra&&y>p.feet-p.h*.86-extra&&y<p.feet+extra)return 1;return 0;}
@@ -228,8 +233,9 @@ function drawZombie(z,p){const h=p.h,w=p.w,t=z.t,a=p.a,dead=z.dead,step=Math.sin
   c.save();c.translate(p.x,p.feet);
   if(dead){const k=Math.min(1,dead*2.2);c.globalAlpha=clamp((1.2-dead)*1.6,0,1);c.rotate((z.id%2?1:-1)*k*.5);c.scale(1+k*.15,1-k*.72);}
   else{const lunge=z.d<1.6?Math.max(0,Math.sin(z.ph*1.6))*.07:0;c.translate(step*h*.012,-Math.abs(step)*h*.018);c.rotate(step*.035);c.scale(1+lunge,1+lunge);}
-  if(a.im.complete&&a.im.naturalWidth){c.drawImage(a.im,-w/2,-h,w,h);
-    if(z.flash>0&&a.white){c.globalAlpha*=.35;c.drawImage(a.white,-w/2,-h,w,h);}}
+  if(a.im.complete&&a.im.naturalWidth){const f=frameOf(z,a,z.d<1.6),sw=a.im.width/8,sh=a.im.height/2,sx=f%8*sw,sy=(f>>3)*sh,ch=h*a.k;
+    c.drawImage(a.im,sx,sy,sw,sh,-w/2,-ch,w,ch);
+    if(z.flash>0&&a.white){c.globalAlpha*=.35;c.drawImage(a.white,sx,sy,sw,sh,-w/2,-ch,w,ch);}}
   else{c.fillStyle='#31402c';c.beginPath();c.ellipse(0,-h*.42,w*.22,h*.4,0,0,TAU);c.arc(0,-h*.89,h*.09,0,TAU);c.fill();}
   c.restore();
   if(!dead&&(t>=2||z.hp<z.max)){const bw=Math.max(30,h*.34),by=p.feet-h*1.04;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(p.head.x-bw/2,by,bw,5);c.fillStyle='#e2493d';c.fillRect(p.head.x-bw/2,by,bw*z.hp/z.max,5);}
@@ -475,13 +481,13 @@ $('bJoin').onclick=join;$('code').onkeydown=e=>{if(e.key==='Enter')join()};
 $('bGo').onclick=()=>{if(guestCount())startCoop();};
 $('bLeave').onclick=()=>{menu();};
 </script>
-<script src="hikaye.js"></script>
+<script src="hikaye.js?v=4"></script>
 <script>menu();</script>
 <script>
 /* Yenilikler: kullanıcıya görünen her güncellemede listenin BAŞINA yeni kayıt ekleyin (id bir artar).
    Görülmemiş kayıtlar açılışta bir kez gösterilir. */
 (()=>{
-const KEY='zombiex.yenilik',NEWS=[{"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+const KEY='zombiex.yenilik',NEWS=[{"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
 let seen;try{seen=+localStorage.getItem(KEY)||0}catch(e){return}
 const list=NEWS.filter(n=>n.id>seen);if(!list.length)return;
 const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
