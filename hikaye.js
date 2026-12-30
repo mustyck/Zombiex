@@ -4,14 +4,24 @@
 const Story=(()=>{
 const glc=$('gl');let gl=null,prog,loc={},built=false,meshes=[],sprites=new Map(),mat={};
 const HALF=1.5,CEIL=3.2;
-/* bölüm 1: [yön, uzunluk, yükselme]  yön: 0 ileri, 1 sağ(doğu), 3 sol(batı) */
-const LEGS=[[0,12,0],[1,9,0],[0,10,2.6],[3,11,0],[0,9,2.0],[1,8,0]];
 const DIR=[[0,-1],[1,0],[0,1],[-1,0]];
-/* durulan noktalar (yol üzerindeki metre) ve gelen zombiler: 0 gezen, 1 koşan, 2 iri, 3 patron */
-const STOPS=[{s:2.5,z:[0,0]},{s:12,z:[0,0,1]},{s:21,z:[0,1,0]},{s:33,z:[0,0,2,1]},{s:44,z:[1,0,1,0]},{s:52,z:[2,3,1,0]}];
+/* Zindan: 5 kapı. legs: [yön, uzunluk, yükselme] (yön: 0 ileri, 1 sağ, 3 sol)
+   waves: her düz bölümün başında gelen zombiler (0 gezen, 1 koşan, 2 iri, 3 patron) */
+const GATES=[
+  {name:'GİRİŞ',legs:[[0,12,0],[1,9,0],[0,9,0]],waves:[[0,0],[0,0,1],[0,1,0]]},
+  {name:'MERDİVENLER',legs:[[0,9,0],[1,9,0],[0,10,2.6],[3,9,0]],waves:[[0,1],[0,0,1],[0,2],[1,0,0]]},
+  {name:'DEHLİZLER',legs:[[0,10,0],[3,9,0],[0,9,0],[1,10,0]],waves:[[1,0,0],[2,0,1],[0,1,1],[2,0,0]]},
+  {name:'KULE YOLU',legs:[[0,11,2.4],[1,10,0],[0,10,2.2],[3,9,0]],waves:[[0,0,2],[1,1,0],[2,2,0],[3,0]]},
+  {name:'TAHT SALONU',legs:[[0,23,0]],waves:[[3]],hall:true}];
+/* büyük salon: koridorun bittiği yer, genişlik, derinlik, tavan */
+const HALL={from:7,half:7,depth:16,h:6};
+let LEGS=[],STOPS=[],gate=0;
 const legs=[],cells=[],torches=[];let END=0;
-{let x=0,z=0,y=0,s=0;for(const [d,len,rise] of LEGS){const [dx,dz]=DIR[d];legs.push({x,z,y,s,dx,dz,len,rise});
-  x+=dx*len;z+=dz*len;y+=rise;s+=len;}END=s;}
+/* durulan yerler hep düz bölümün başı: köşeye yakın durulursa karakter yarım dönük kalır */
+function setGate(n){gate=n;const G5=GATES[n];LEGS=G5.legs;legs.length=0;
+  let x=0,z=0,y=0,s=0;for(const [d,len,rise] of LEGS){const [dx,dz]=DIR[d];legs.push({x,z,y,s,dx,dz,len,rise});
+    x+=dx*len;z+=dz*len;y+=rise;s+=len;}END=s;
+  STOPS=G5.hall?[{s:HALL.from+1.5,z:G5.waves[0]}]:G5.waves.map((w,i)=>({s:i?legs[i].s:2.5,z:w}));}
 const legAt=s=>legs.find(l=>s<l.s+l.len)||legs[legs.length-1];
 function height(l,u){return l.y+l.rise*clamp((u-HALF)/(l.len-2*HALF),0,1);}
 /* yol üzerindeki s metre ve yana kayma -> dünya noktası */
@@ -66,7 +76,8 @@ function pad(x,z,y,open){const h=HALF,c=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]
   quad('floor',[c[3][0],y,c[3][1]],[c[2][0],y,c[2][1]],[c[1][0],y,c[1][1]],[c[0][0],y,c[0][1]]);
   quad('ceil',[c[0][0],y+CEIL,c[0][1]],[c[1][0],y+CEIL,c[1][1]],[c[2][0],y+CEIL,c[2][1]],[c[3][0],y+CEIL,c[3][1]]);
   for(let d=0;d<4;d++)if(!open.includes(d))wall(c[d],c[(d+1)%4],y,y);}
-function build(){buf={};cells.length=0;torches.length=0;
+function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=0;torches.length=0;
+  if(GATES[gate].hall){buildHall();return upload();}
   legs.forEach((l,i)=>{const prev=legs[i-1],open=[LEGS[i][0]];if(prev)open.push((LEGS[i-1][0]+2)%4);pad(l.x,l.z,l.y,open);
     const rx=-l.dz,rz=l.dx,at=(u,off)=>[l.x+l.dx*u+rx*off,l.z+l.dz*u+rz*off],u0=HALF,u1=l.len-HALF,y0=l.y,y1=l.y+l.rise;
     const a=at(u0,-HALF),b=at(u1,-HALF),c=at(u1,HALF),d=at(u0,HALF);
@@ -88,8 +99,24 @@ function build(){buf={};cells.length=0;torches.length=0;
   w(-HALF,-.9,0,CEIL,'wall');w(.9,HALF,0,CEIL,'wall');w(-.9,.9,2.6,CEIL,'wall');
   const L=at(-.9),R=at(.9);door={L,R,y,dx:l.dx,dz:l.dz};
   for(const o of [-1.7,1.7]){const p=at(o*.7);torches.push([p[0]-l.dx*.25,y+2.05,p[1]-l.dz*.25]);}
-  meshes=Object.entries(buf).map(([m,v])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{m,b,n:v.length/11};});}
+  upload();}
+function upload(){meshes=Object.entries(buf).map(([m,v])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{m,b,n:v.length/11};});}
 let door=null,dyn=null;
+
+/* giriş koridoru ve tek kapılı büyük salon (ileri yönde) */
+function buildHall(){const h=HALF,W=HALL.half,T=HALL.h,a=-HALL.from,b=a-HALL.depth;
+  const flat=(m,x0,x1,z0,z1,y,down)=>down?quad(m,[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]):quad(m,[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]);
+  const w=(x0,z0,x1,z1,y0,y1,m)=>quad(m||'wall',[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0]);
+  cells.push([-h-.01,h+.01,a-.01,h+.01],[-W,W,b,a+.01]);
+  flat('floor',-h,h,a,h,0);flat('ceil',-h,h,a,h,CEIL,true);w(-h,h,-h,a,-.1,CEIL);w(h,a,h,h,-.1,CEIL);w(h,h,-h,h,-.1,CEIL);
+  flat('floor',-W,W,b,a,0);flat('ceil',-W,W,b,a,T,true);
+  w(-W,a,-W,b,0,T);w(W,b,W,a,0,T);                       /* yan duvarlar */
+  w(W,a,h,a,0,T);w(-h,a,-W,a,0,T);w(h,a,-h,a,CEIL,T);     /* giriş duvarı */
+  w(-W,b,-.9,b,0,T);w(.9,b,W,b,0,T);w(-.9,b,.9,b,2.6,T); /* kapılı duvar */
+  for(let z=a-2.5;z>b+1;z-=4.5)for(const x of [-4.2,4.2]){box('rib',x-.55,x+.55,0,T,z-.55,z+.55);box('rib',x-.8,x+.8,0,.45,z-.8,z+.8);box('rib',x-.8,x+.8,T-.45,T,z-.8,z+.8);
+    torches.push([x-Math.sign(x)*.75,2.3,z]);}
+  door={L:[-.9,b],R:[.9,b],y:0,dx:0,dz:-1};
+  for(const x of [-1.7,1.7])torches.push([x,2.05,b+.3]);}
 
 /* ---------- gölgelendirici ---------- */
 const VS=`attribute vec3 p,n,t;attribute vec2 uv;uniform mat4 VP;varying vec3 P,N,T;varying vec2 U;void main(){P=p;N=n;T=t;U=uv;gl_Position=VP*vec4(p,1.);}`;
@@ -113,7 +140,7 @@ function init(){if(gl)return true;gl=glc.getContext('webgl',{antialias:true,alph
   mat.wall=makeMaterial(blocks(6,4,[112,106,96],[38,34,30]),3.2);mat.floor=makeMaterial(blocks(4,3,[88,82,74],[24,22,20]),3);
   mat.ceil=makeMaterial(blocks(8,6,[82,78,74],[30,28,26]),2.5);mat.rib=makeMaterial(blocks(5,2,[138,128,112],[40,36,30]),3);mat.door=makeMaterial(wood,3);
   const flat=canvasOf(2,new Uint8ClampedArray([128,128,255,255,128,128,255,255,128,128,255,255,128,128,255,255]));mat.flat=texture(flat);
-  dyn=gl.createBuffer();build();return true;}
+  dyn=gl.createBuffer();return true;}
 function sprite(a){let t=sprites.get(a);if(t)return t;if(!a.im.complete||!a.im.naturalWidth)return null;const k=document.createElement('canvas');k.width=2048;k.height=1024;k.getContext('2d').drawImage(a.im,0,0,2048,1024);t=texture(k,{clamp:true});sprites.set(a,t);return t;}
 function draw(buffer,count,col,nor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(loc.t,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(loc.uv,2,gl.FLOAT,false,44,36);
@@ -124,10 +151,12 @@ function drawQuad(a,b,c,d,col,nor,uv){const sv=buf;buf={};quad('q',a,b,c,d,1);co
 
 /* ---------- oyun ---------- */
 let on=false,S=null,eye=[0,1.6,0],yawC=0,pitch=0,VP=null,W2=0,H2=0;
-function start(){const ok=init();if(!ok){$('note').textContent='';alert('Bu cihazda 3 boyutlu çizim (WebGL) açılamadı.');return;}
+/* yeni kapının mekânını kur */
+function load3(n){setGate(n);build();Object.assign(S,{s:0,stop:0,fight:false,z:[],queue:[],door:0,fade:1,banner:`KAPI ${n+1}/${GATES.length}\n${GATES[n].name}`,bannerT:2.4});yawC=0;pitch=0;lock=null;parts=[];floats=[];}
+function start(from){const n=from>0?from:0;const ok=init();if(!ok){$('note').textContent='';alert('Bu cihazda 3 boyutlu çizim (WebGL) açılamadı.');return;}
   menu();audio();on=true;glc.hidden=false;
-  S={s:0,stop:0,fight:false,z:[],queue:[],spawnT:0,hp:100,score:0,kills:0,total:STOPS.reduce((n,x)=>n+x.z.length,0),banner:'BÖLÜM 1\nZİNDAN',bannerT:2.4,door:0,paused:false,over:false,step:0,id:1};
-  yawC=0;pitch=0;reloadT=0;cool=.3;lock=null;hurtA=0;parts=[];floats=[];for(const k in WEAPONS)if(WEAPONS[k].mag)ammo[k]=WEAPONS[k].mag;
+  S={spawnT:0,hp:100,score:0,kills:0,total:GATES.reduce((t,g)=>t+g.waves.flat().length,0),paused:false,over:false,step:0,id:1};
+  S.kills=GATES.slice(0,n).reduce((t,g)=>t+g.waves.flat().length,0);load3(n);reloadT=0;cool=.3;hurtA=0;for(const k in WEAPONS)if(WEAPONS[k].mag)ammo[k]=WEAPONS[k].mag;
   show(null);$('hud').hidden=false;$('team').innerHTML=$('team')._h='';$('note').textContent='';setWeapon(prefs.weapon);keepAwake();resize3();}
 function stop(){on=false;S=null;glc.hidden=true;}
 function resize3(){const r=Math.min(1.5,devicePixelRatio||1);W2=Math.round(innerWidth*r);H2=Math.round(innerHeight*r);glc.width=W2;glc.height=H2;}
@@ -145,11 +174,11 @@ function camera(dt){const l=point(S.s,0),ahead=point(Math.min(END+HALF,S.s+2.4),
   VP=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)VP[j*4+i]=row[i][j];}
 function screenOf(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.1)return null;
   return[(1+(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w)/2*innerWidth,(1-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)/2*innerHeight];}
-const sizeOf=z=>1.78*Math.min(1.45,TYPES[z.t].size);
+const sizeOf=z=>z.boss?4.2:1.78*Math.min(1.45,TYPES[z.t].size);
 /* zombinin ekrandaki yeri; duvar arkasındaysa null */
 function place(z){const a=artOf(z),h=sizeOf(z),base=point(z.s,z.off),feet=screenOf(base),top=screenOf([base[0],base[1]+h,base[2]]);if(!feet||!top)return null;
   const px=feet[1]-top[1];if(px<=0)return null;const wd=px*a.k*a.ar,x=feet[0];
-  const [hx,up]=a.head[frameOf(z,a,z.s-S.s<1.5)],head={x:x+(hx-.5)*wd,y:feet[1]-px*up,r:px*a.hr},body=x+(a.bx-.5)*wd;
+  const [hx,up]=a.head[frameOf(z,a,z.s-S.s<(z.boss?3:1.5))],head={x:x+(hx-.5)*wd,y:feet[1]-px*up,r:px*a.hr},body=x+(a.bx-.5)*wd;
   if(!canSee(eye,[base[0],base[1],base[2]])||x<-wd*.3||x>innerWidth+wd*.3)return null;return{x,feet:feet[1],h:px,w:wd,a,head,body};}
 const visibleZ=()=>S.z.filter(z=>!z.dead).map(z=>({z,p:place(z),d:z.s-S.s})).filter(o=>o.p).sort((a,b)=>a.d-b.d);
 function tap(x,y){if(!on||S.over||S.paused)return;let found=null;
@@ -158,7 +187,7 @@ function tap(x,y){if(!on||S.over||S.paused)return;let found=null;
 cv.addEventListener('pointerdown',e=>{if(on){audio();tap(e.clientX,e.clientY);}});
 function hit(o,dmg,head){const z=o.z,x=head?o.p.head.x:o.p.body,y=head?o.p.head.y:o.p.feet-o.p.h*.55;
   z.hp-=dmg;z.flash=.12;blood(x,y,head?14:7);floats.push({x:x+rand(-12,12),y:y-10,s:(head?'KAFA! ':'')+dmg,c:head?'#ffd21f':'#fff',t:.6});head?SND.head():SND.hit();
-  if(z.hp<=0){z.dead=.001;S.kills++;S.score+=TYPES[z.t].pts;}else if(z.s-S.s<10)z.s+=z.t>=2?.02:.09;}
+  if(z.hp<=0){z.dead=.001;S.kills++;S.score+=TYPES[z.t].pts;}else if(!z.boss&&z.s-S.s<10)z.s+=z.t>=2?.02:.09;}
 function fire(){if(!lock)return;const list=visibleZ(),t=list.find(o=>o.z.id===lock.id);if(!t){lock=null;return;}
   aim={x:lock.head?t.p.head.x:t.p.body,y:lock.head?t.p.head.y:t.p.feet-t.p.h*.55};
   const k=prefs.weapon,w=WEAPONS[k];if(w.melee&&t.d>w.melee||cool>0||reloadT>0)return;
@@ -170,27 +199,30 @@ function fire(){if(!lock)return;const list=visibleZ(),t=list.find(o=>o.z.id===lo
     let n=1;for(const o of list){if(n>=4)break;if(o!==t&&hitTest(o.p,aim.x,aim.y,innerWidth*w.spread*.6)){hit(o,Math.round(w.dmg*clamp(1.1-o.d/11,.2,.8)),false);n++;}}}
   else hit(t,Math.round(w.dmg*(head?2.5:1)),head);
   if(w.mag&&ammo[k]<=0)reload();}
-function end(won){S.over=true;lock=null;$('hud').hidden=true;
-  $('overH').textContent=won?'BÖLÜM 1 TAMAM':'ÖLDÜN';$('overT').textContent=`${S.kills}/${S.total} zombi · ${S.score} puan${won?'\nBölüm 2 yakında.':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
+function end(won){S.over=true;S.won=won;lock=null;$('hud').hidden=true;
+  $('overH').textContent=won?'ZİNDAN TAMAM':'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`Kapı ${gate+1}'den devam et`;$('overT').textContent=`${S.kills}/${S.total} zombi · ${S.score} puan${won?'\nSonraki senaryo yakında.':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
 function update(dt){const d=DIFF[prefs.diff];
+  if(S.fade>0)S.fade-=dt*1.4;
   if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)S.banner='';}
   const st=STOPS[S.stop];
-  if(S.fight){S.spawnT-=dt;if(S.queue.length&&S.spawnT<=0){const t=S.queue.shift(),T=TYPES[t],hp=T.hp,id=S.id++;
-        S.z.push({id,t,s:Math.min(END+.6,S.s+rand(6,9.5)),base:rand(-.75,.75),off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:.7,flash:0});S.spawnT=1.5/d.count;}
+  if(S.fight){S.spawnT-=dt;if(S.queue.length&&S.spawnT<=0){const t=S.queue.shift(),T=TYPES[t],boss=!!GATES[gate].hall,hp=boss?2400:T.hp;
+        /* patron resmi numaraya göre seçilir: salonda akrep kuyruklu, önceki kapıda çok kollu */
+        const id=t===3?(boss?1000:1001):S.id++;
+        S.z.push({id,t,boss,s:Math.min(END+.6,S.s+(boss?11:rand(6,9.5))),base:boss?0:rand(-.75,.75),off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:.7,flash:0});S.spawnT=1.5/d.count;}
     if(!S.queue.length&&!S.z.some(z=>!z.dead)){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+10);lock=null;S.banner=S.stop<STOPS.length?'İLERLE':'KAPI AÇILIYOR';S.bannerT=1.4;}}
-  else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;if(st.z.includes(3)){S.banner='PATRON GELİYOR';S.bannerT=2;SND.stage();}}}
+  else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;if(st.z.includes(3)){S.banner=GATES[gate].hall?'ZİNDANIN EFENDİSİ':'PATRON GELİYOR';S.bannerT=2;SND.stage();}}}
   else if(S.s<END-.4)S.s=Math.min(END-.4,S.s+dt*2.4);
   else if(S.door<1){if(!S.door)SND.stage();S.door=Math.min(1,S.door+dt*.55);}
-  else{S.s+=dt*1.4;if(S.s>END+1.2)end(true);}
+  else{S.s+=dt*1.4;if(S.s>END+1.2){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+30);load3(gate+1);}else end(true);}}
   for(const z of S.z){z.flash=Math.max(0,z.flash-dt);if(z.dead){z.dead+=dt;continue;}const T=TYPES[z.t];z.ph+=dt*(2+T.speed*3);
-    const dist=z.s-S.s;z.off=z.base*clamp((dist-1.3)/3.5,0,1);
-    if(dist>1.25)z.s=Math.max(S.s+1.25,z.s-T.speed*d.speed*1.15*dt);
+    const dist=z.s-S.s,reach=z.boss?2.7:1.25;z.off=z.base*clamp((dist-1.3)/3.5,0,1);
+    if(dist>reach)z.s=Math.max(S.s+reach,z.s-T.speed*d.speed*(z.boss?1:1.15)*dt);
     else{z.atk-=dt;if(z.atk<=0){z.atk=1.3;S.hp=Math.max(0,S.hp-Math.round((z.t===3?22:z.t===2?15:8)*d.dmg));hurtA=1;shake=.6;SND.hurt();try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}}}
     if(Math.random()<dt*.07)SND.groan();}
   S.z=S.z.filter(z=>z.dead<1.4);if(S.hp<=0&&!S.over)end(false);}
 function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   const near=torches.map((p,i)=>({p,i,d:(p[0]-eye[0])**2+(p[2]-eye[2])**2})).sort((a,b)=>a.d-b.d).slice(0,8),L=new Float32Array(24),F=new Float32Array(8);
-  near.forEach((o,k)=>{L.set(o.p,k*3);F[k]=.85+.1*Math.sin(t/90+o.i*7)+.08*Math.sin(t/37+o.i*3);});
+  near.forEach((o,k)=>{L.set(o.p,k*3);F[k]=(GATES[gate].hall?1.7:1)*(.85+.1*Math.sin(t/90+o.i*7)+.08*Math.sin(t/37+o.i*3));});
   gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.L,L);gl.uniform1fv(loc.F,F);gl.uniform1f(loc.glow,0);gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.muzzle,Math.max(0,flash)*14);
   for(const m of meshes){const x=mat[m.m];draw(m.b,m.n,x.c,x.n);}
   /* çift kanatlı kapı: menteşelerinden ileri açılır */
@@ -201,7 +233,7 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
   const cy=Math.cos(yawC),sy=Math.sin(yawC);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   for(const z of [...S.z].sort((a,b)=>b.s-a.s)){const a=artOf(z),tx=sprite(a);if(!tx)continue;
-    const k=Math.min(1,z.dead*2.2),h=sizeOf(z)*a.k,wd=h*a.ar,f=frameOf(z,a,z.s-S.s<1.5),u=f%8/8,v=(f>>3)/2,p=point(z.s,z.off),sway=z.dead?0:Math.sin(z.ph)*.035,bob=z.dead?0:Math.abs(Math.sin(z.ph))*.035;
+    const k=Math.min(1,z.dead*2.2),h=sizeOf(z)*a.k,wd=h*a.ar,f=frameOf(z,a,z.s-S.s<(z.boss?3:1.5)),u=f%8/8,v=(f>>3)/2,p=point(z.s,z.off),sway=z.dead?0:Math.sin(z.ph)*.035,bob=z.dead?0:Math.abs(Math.sin(z.ph))*.035;
     /* ölen zombi geriye devrilip solar */
     const hh=h*(1-k*.8),fx=cy*wd/2,fz=sy*wd/2,bx=Math.sin(yawC)*k*h*.5,bz=-Math.cos(yawC)*k*h*.5,y=p[1]+bob;
     gl.uniform1f(loc.white,z.flash>0?1:0);gl.uniform1f(loc.alpha,z.dead?clamp((1.4-z.dead)*1.6,0,1):1);
@@ -212,14 +244,16 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
 function overlay(dt){const W=innerWidth,H=innerHeight;c.clearRect(0,0,W,H);
   for(const q of parts){q.t-=dt;q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.fillStyle=q.c;c.globalAlpha=clamp(q.t*3,0,1);c.beginPath();c.arc(q.x,q.y,q.r,0,TAU);c.fill();}
   c.textAlign='center';c.font='800 18px system-ui';for(const f of floats){f.t-=dt;f.y-=40*dt;c.fillStyle=f.c;c.globalAlpha=clamp(f.t*2,0,1);c.fillText(f.s,f.x,f.y);}c.globalAlpha=1;parts=parts.filter(q=>q.t>0);floats=floats.filter(f=>f.t>0);
+  if(S.fade>0){c.fillStyle=`rgba(0,0,0,${S.fade})`;c.fillRect(0,0,W,H);}
   if(S.over)return;
+  const B=S.z.find(z=>z.boss&&!z.dead);if(B){const w=W-60,y=H*.13;c.fillStyle='rgba(0,0,0,.65)';c.fillRect(30,y,w,14);c.fillStyle='#e2493d';c.fillRect(30,y,w*Math.max(0,B.hp/B.max),14);c.fillStyle='#fff';c.font='800 13px system-ui';c.fillText('ZİNDANIN EFENDİSİ',W/2,y-6);}
   if(lock){c.strokeStyle='#ff4535';c.lineWidth=3;c.beginPath();c.arc(aim.x,aim.y,16,0,TAU);for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(aim.x+x*10,aim.y+y*10);c.lineTo(aim.x+x*24,aim.y+y*24);}c.stroke();}
   drawHand();}
-function hudStory(){const k=prefs.weapon,w=WEAPONS[k];$('stageT').textContent='BÖLÜM 1';const i=$('hp').firstChild;i.style.width=S.hp+'%';i.style.background=S.hp<30?'#e2493d':'#8ee03c';
+function hudStory(){const k=prefs.weapon,w=WEAPONS[k];$('stageT').textContent=`KAPI ${gate+1}/${GATES.length}`;const i=$('hp').firstChild;i.style.width=S.hp+'%';i.style.background=S.hp<30?'#e2493d':'#8ee03c';
   $('leftT').textContent=`Zombi: ${S.kills}/${S.total}`;$('scoreT').textContent='Skor: '+S.score;
   $('ammoT').textContent=w.mag?(reloadT>0?'…':ammo[k]+'/'+w.mag):'∞';$('reload').hidden=!w.mag;$('banner').textContent=S.banner;}
 function frame(dt,t){
   if(!S.paused&&!S.over){cool=Math.max(0,cool-dt);if(reloadT>0){reloadT-=dt;if(reloadT<=0)ammo[prefs.weapon]=WEAPONS[prefs.weapon].mag;}update(dt);}
   camera(S.paused?0:dt);if(!S.paused&&!S.over)fire();render3(t);overlay(S.paused?0:dt);hudStory();}
-return{start,stop,frame,get on(){return on},pause(v){if(S)S.paused=v;},get state(){return S}};
+return{start,stop,frame,again(){start(S&&!S.won?gate:0)},get on(){return on},pause(v){if(S)S.paused=v;},get state(){return S}};
 })();

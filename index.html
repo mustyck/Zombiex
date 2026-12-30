@@ -72,7 +72,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 </div>
 <div class="screen" id="sStory" hidden>
   <h2>Hikâye Modu</h2>
-  <p class="muted">Bölüm 1: Zindan. Karakterin kendi yürür; zombiye dokun, ateş etsin.</p>
+  <p class="muted">Zindan: 5 kapı, sonunda büyük patron. Karakterin kendi yürür; zombiye dokun, ateş etsin.</p>
   <div class="row" id="diff3"></div>
   <div class="col"><button class="go" id="bStoryGo">Başla</button><button data-back>Geri</button></div>
 </div>
@@ -330,20 +330,20 @@ function permissions(){audio();startGyro();return startCamera();}
 function begin(){yaw0=gyro?rawYaw:null;drag=0;running=true;paused=false;parts=[];floats=[];reloadT=0;cool=.3;lock=null;hurtA=0;
   for(const k in WEAPONS)if(WEAPONS[k].mag)ammo[k]=WEAPONS[k].mag;
   show(null);$('hud').hidden=false;$('note').textContent=camErr;if(camErr)setTimeout(()=>{if($('note').textContent===camErr)$('note').textContent=''},5000);setWeapon(prefs.weapon);keepAwake();}
-function gameOver(){if(!running)return;$('overH').textContent='ÖLDÜN';running=false;lock=null;$('hud').hidden=true;const me=meSlot(),my=G.p[me];
+function gameOver(){if(!running)return;$('bAgain').textContent='Tekrar oyna';$('overH').textContent='ÖLDÜN';running=false;lock=null;$('hud').hidden=true;const me=meSlot(),my=G.p[me];
   const best=load('zombiex-rekor',null);if(!best||G.stage>best.stage||(G.stage===best.stage&&my.score>best.score))save('zombiex-rekor',{stage:G.stage,score:my.score});
   let t=`Stage ${G.stage} · ${my.kills} zombi · ${my.score} puan`;
   if(squad()>1)t='Stage '+G.stage+'\n'+G.p.map((q,j)=>({q,j})).filter(o=>o.q.used).sort((a,b)=>b.q.score-a.q.score).map(({q,j},n)=>`${n+1}. ${j===me?'Sen':'Oyuncu '+(j+1)}: ${q.kills} zombi · ${q.score} puan`).join('\n');
   $('overT').textContent=t;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=role==='guest';show('sOver');}
 $('bSingle').onclick=()=>show('sSingle');$('bCoop').onclick=()=>{$('coopMsg').textContent='';show('sCoop')};$('bHow').onclick=()=>show('sHow');
-$('bStory').onclick=()=>show('sStory');$('bCam').onclick=()=>show('sCam');$('bStoryGo').onclick=()=>Story.start();
+$('bStory').onclick=()=>show('sStory');$('bCam').onclick=()=>show('sCam');$('bStoryGo').onclick=()=>Story.start(0);
 $('bSound').onclick=()=>{prefs.sound=!prefs.sound;save('zombiex-ayar',prefs);$('bSound').textContent='Ses: '+(prefs.sound?'Açık':'Kapalı');};
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>show('sMenu');
 $('bStart').onclick=async()=>{$('bStart').disabled=true;await permissions();$('bStart').disabled=false;role='solo';newGame(prefs.diff);begin();};
 $('quit').onclick=()=>{paused=true;Story.pause(true);$('pauseT').textContent=role==='solo'?'Duraklatıldı':'Menü (oyun devam ediyor)';show('sPause');};
 $('bResume').onclick=()=>{paused=false;Story.pause(false);show(null);};
 $('bMenu').onclick=$('bMenu2').onclick=menu;
-$('bAgain').onclick=()=>{if(Story.on){Story.start();return;}if(role==='host')startCoop(G.diff);else{newGame(G.diff);begin();}};
+$('bAgain').onclick=()=>{if(Story.on){Story.again();return;}if(role==='host')startCoop(G.diff);else{newGame(G.diff);begin();}};
 $('reload').onclick=reload;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Story.on&&!$('hud').hidden)$('quit').onclick();else if(running&&role==='solo'&&!paused)$('quit').onclick();}else if(running)keepAwake();});
 
@@ -481,13 +481,13 @@ $('bJoin').onclick=join;$('code').onkeydown=e=>{if(e.key==='Enter')join()};
 $('bGo').onclick=()=>{if(guestCount())startCoop();};
 $('bLeave').onclick=()=>{menu();};
 </script>
-<script src="hikaye.js?v=4"></script>
+<script src="hikaye.js?v=5"></script>
 <script>menu();</script>
 <script>
 /* Yenilikler: kullanıcıya görünen her güncellemede listenin BAŞINA yeni kayıt ekleyin (id bir artar).
    Görülmemiş kayıtlar açılışta bir kez gösterilir. */
 (()=>{
-const KEY='zombiex.yenilik',NEWS=[{"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+const KEY='zombiex.yenilik',NEWS=[{"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
 let seen;try{seen=+localStorage.getItem(KEY)||0}catch(e){return}
 const list=NEWS.filter(n=>n.id>seen);if(!list.length)return;
 const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
