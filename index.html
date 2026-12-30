@@ -69,6 +69,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
   </div>
   <p class="muted" id="bestT"></p>
   <p class="muted">Hazırlayan ve programlayan: <strong>Mustafa Çiçekli</strong></p>
+  <p class="muted" id="verT"></p>
 </div>
 <div class="screen" id="sStory" hidden>
   <h2>Hikâye Modu</h2>
@@ -487,7 +488,8 @@ $('bLeave').onclick=()=>{menu();};
 /* Yenilikler: kullanıcıya görünen her güncellemede listenin BAŞINA yeni kayıt ekleyin (id bir artar).
    Görülmemiş kayıtlar açılışta bir kez gösterilir. */
 (()=>{
-const KEY='zombiex.yenilik',NEWS=[{"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+const KEY='zombiex.yenilik',NEWS=[{"id": 6, "date": "30 Aralık 2026", "groups": [["Yeni", ["Ana menünün altında sürüm bilgisi"]]]}, {"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+document.getElementById('verT').textContent=`Sürüm ${NEWS[0].id} · ${NEWS[0].date}`;
 let seen;try{seen=+localStorage.getItem(KEY)||0}catch(e){return}
 const list=NEWS.filter(n=>n.id>seen);if(!list.length)return;
 const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
