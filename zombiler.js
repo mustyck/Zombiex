@@ -13,24 +13,19 @@ function prune(){if(LOADED.size<=22)return;const now=performance.now();
 setInterval(prune,4000);
 
 /* ---------- zombi sesleri (telefonda üretilir, dosya yok) ---------- */
-const VOICES={
-  inle:{f:[70,120],end:.75,dur:[.8,1.4],vol:.22,form:[520,1100],am:7,noise:.12},
-  hirla:{f:[48,70],end:.9,dur:[.5,.9],vol:.3,form:[380,900],am:27,noise:.3},
-  ciglik:{f:[230,330],end:.55,dur:[.45,.7],vol:.2,form:[900,2300],am:34,noise:.35},
-  olum:{f:[120,170],end:.3,dur:[.45,.65],vol:.26,form:[450,850],am:19,noise:.4},
-  kukre:{f:[55,75],end:.55,dur:[1.8,2.2],vol:.55,form:[320,760],am:22,noise:.5}};
-let voiceAt=0,groanT=1;
-function voice(kind,force){const a=audio();if(!a)return;const t=a.currentTime;if(!force&&t<voiceAt)return;voiceAt=t+.22;
-  const v=VOICES[kind],dur=rand(...v.dur),f=rand(...v.f),out=a.createGain();out.connect(a.destination);
-  out.gain.setValueAtTime(.0001,t);out.gain.linearRampToValueAtTime(v.vol,t+dur*.18);out.gain.setValueAtTime(v.vol,t+dur*.6);out.gain.exponentialRampToValueAtTime(.001,t+dur);
-  const am=a.createGain();am.gain.value=.65;const lfo=a.createOscillator(),depth=a.createGain();lfo.frequency.value=v.am*rand(.8,1.2);depth.gain.value=.35;lfo.connect(depth);depth.connect(am.gain);
-  for(const [i,fr] of v.form.entries()){const b=a.createBiquadFilter(),g=a.createGain();b.type='bandpass';b.Q.value=4;g.gain.value=i?1.1:2.4;
-    b.frequency.setValueAtTime(fr*rand(.85,1.15),t);b.frequency.linearRampToValueAtTime(fr*rand(.6,1.2),t+dur);am.connect(b);b.connect(g);g.connect(out);}
-  const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*rand(1.05,1.3),t+dur*.3);o.frequency.exponentialRampToValueAtTime(f*v.end,t+dur);o.connect(am);
-  const s=a.createBufferSource(),ng=a.createGain();s.buffer=noise;s.loop=true;ng.gain.value=v.noise;s.connect(ng);ng.connect(am);
-  for(const x of [o,lfo,s]){x.start(t);x.stop(t+dur+.05);}}
+/* kayıt sayısı ve ses düzeyi; dosyalar snd/ klasöründe */
+const VOICES={inle:[6,.55],hirla:[4,.65],ciglik:[3,.45],olum:[4,.6],kukre:[3,1]};
+const clips={};let voiceAt=0,groanT=1,loading=false;
+function loadVoices(a){if(loading)return;loading=true;
+  for(const [k,[n]] of Object.entries(VOICES)){clips[k]=[];for(let i=0;i<n;i++)fetch(`snd/${k}${i}.mp3?v=14`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
+    .then(d=>new Promise((ok,no)=>a.decodeAudioData(d,ok,no))).then(b=>clips[k].push(b)).catch(()=>{});}}
+function voice(kind,force){const a=audio();if(!a)return;loadVoices(a);const t=a.currentTime;if(!force&&t<voiceAt)return;
+  const list=clips[kind];if(!list.length)return;voiceAt=t+.3;
+  const s=a.createBufferSource(),g=a.createGain();s.buffer=list[Math.random()*list.length|0];s.playbackRate.value=rand(.88,1.14);g.gain.value=VOICES[kind][1]*rand(.8,1);s.connect(g);
+  if(a.createStereoPanner&&kind!=='kukre'){const p=a.createStereoPanner();p.pan.value=rand(-.6,.6);g.connect(p);p.connect(a.destination);}else g.connect(a.destination);
+  s.start(t);}
 /* her karede çağrılır: kalabalık büyüdükçe sesler sıklaşır; ölen ve yeni gelen boss ayrıca duyulur */
-function zombieVoices(list,dt){let n=0,near=false;
+function zombieVoices(list,dt){if(!loading){const a=audio();if(a)loadVoices(a);}let n=0,near=false;
   for(const z of list){if(z.t===3&&!z.roared){z.roared=1;voice('kukre',true);}
     if(z.dead){if(!z.cried){z.cried=1;voice(z.t===3?'kukre':'olum',z.t===3);}continue;}n++;if((z.d!=null?z.d:9)<2.2||z.near)near=true;}
   if(!n)return;groanT-=dt;if(groanT>0)return;groanT=rand(1.2,2.6)/Math.sqrt(n);
