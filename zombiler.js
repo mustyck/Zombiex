@@ -6,7 +6,7 @@ const LOADED=new Set();
 function model(m){let im=null;const a={name:m.n,title:m.title||'',ar:m.ar,k:m.k,hr:m.hr,bw:m.bw,bx:.5,head:m.head,size:(m.size||1)*m.h,tall:m.tall||0,w:[0,7],at:[8,15],loop:true,white:null,used:0};
   Object.defineProperty(a,'im',{get(){a.used=performance.now();if(!im){const i=im=new Image();LOADED.add(a);
       i.onload=()=>{if(im!==i)return;const k=document.createElement('canvas');k.width=i.width;k.height=i.height;const g=k.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,k.width,k.height);a.white=k;};
-      i.src='img/m/'+m.n+'.webp?v=9';}return im;}});
+      i.src='img/m/'+m.n+'.webp?v=10';}return im;}});
   a.drop=()=>{im=null;a.white=null;LOADED.delete(a);};return a;}
 function prune(){if(LOADED.size<=22)return;const now=performance.now();
   for(const a of [...LOADED].sort((x,y)=>x.used-y.used)){if(LOADED.size<=22||now-a.used<6000)break;if(typeof Story!=='undefined')Story.forget(a);a.drop();}}

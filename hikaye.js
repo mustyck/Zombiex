@@ -159,7 +159,7 @@ function drawQuad(a,b,c,d,col,nor,uv){const sv=buf;buf={};quad('q',a,b,c,d,1);co
 /* ---------- oyun ---------- */
 let on=false,S=null,eye=[0,1.6,0],yawC=0,pitch=0,VP=null,W2=0,H2=0;
 /* yeni kapının mekânını kur */
-function load3(n){setGate(n);build();Object.assign(S,{s:0,stop:0,fight:false,z:[],queue:[],door:0,fade:1,banner:`KAPI ${n+1}/${GATES.length}\n${GATES[n].name}`,bannerT:2.4});yawC=0;pitch=0;lock=null;parts=[];floats=[];}
+function load3(n){setGate(n);build();Object.assign(S,{s:0,stop:0,fight:false,z:[],queue:[],door:0,fade:1,banner:'',bannerT:0});yawC=0;pitch=0;lock=null;parts=[];floats=[];}
 function start(from){const n=from>0?from:0;const ok=init();if(!ok){$('note').textContent='';alert('Bu cihazda 3 boyutlu çizim (WebGL) açılamadı.');return;}
   menu();audio();on=true;glc.hidden=false;crowd(DIFF[prefs.diff].count);
   S={spawnT:0,hp:100,score:0,kills:0,total:GATES.reduce((t,g)=>t+g.waves.flat().length,0),paused:false,over:false,step:0,id:1};
@@ -212,9 +212,9 @@ function update(dt){const d=DIFF[prefs.diff];
       if(S.queue.length&&S.spawnT<=0&&alive<(S.queue[0]===3?3:12)){const n=Math.min(S.queue.length,3+Math.min(gate,3));
         for(let i=0;i<n;i++){if(i&&S.queue[0]===3)break;const t=S.queue.shift(),boss=t===3,hp=boss?BOSS_HP[gate]:TYPES[t].hp,id=boss?1000+gate:S.id++;
           S.z.push({id,t,boss,bi:boss?gate:null,s:Math.min(END+.6,S.s+(boss?(GATES[gate].hall?11:9):rand(6,7.2)+(i%3)*.9)),base:boss?0:LANES[i%5]+rand(-.12,.12),off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:.7,flash:0});
-          if(boss){S.banner=artOf(S.z[S.z.length-1]).title;S.bannerT=2;}}
+          }
         S.spawnT=2.8/d.count;}
-    if(!S.queue.length&&!S.z.some(z=>!z.dead)){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+25);lock=null;S.banner=S.stop<STOPS.length?'İLERLE':'KAPI AÇILIYOR';S.bannerT=1.4;}}
+    if(!S.queue.length&&!S.z.some(z=>!z.dead)){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+25);lock=null;}}
   else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;st.z.slice(0,14).forEach((t,i)=>artOf({t,bi:gate,id:S.id+i}).im);if(st.z.includes(3))artOf({t:3,bi:gate}).im;}}
   else if(S.s<END-.4)S.s=Math.min(END-.4,S.s+dt*2.4);
   else if(S.door<1){if(!S.door)SND.stage();S.door=Math.min(1,S.door+dt*.55);}
