@@ -19,21 +19,22 @@ const GATES=[
   {name:'AKTARMA KORİDORU',legs:[[0,10,0],[1,9,0],[0,9,0],[3,10,0]],waves:[[],[],[],[]]},
   {name:'ÜST GEÇİT',legs:[[0,11,0],[3,10,0],[0,10,0],[1,9,0]],waves:[[],[],[],[]]},
   {name:'PERON',legs:[[0,23,0]],waves:[[3]],hall:true},
-  /* 3. bölüm: raylar */
-  {name:'ACİL ÇIKIŞ',legs:[[0,11,-1.2],[0,9,0],[3,10,0],[0,11,0]],waves:[[],[],[],[]]},
-  {name:'HAT 1',legs:[[0,10,0],[1,9,0],[0,10,0],[3,9,0],[0,11,0]],waves:[[],[],[],[]]},
-  {name:'HAT 2',legs:[[0,11,0],[1,9,0],[0,9,0],[3,10,0],[0,11,0]],waves:[[],[],[],[]]},
-  {name:'SON İSTASYON',legs:[[0,10,0],[3,9,0],[0,13,3.2]],waves:[[],[],[]]},
-  {name:'TURNİKELER',legs:[[0,23,0]],waves:[[3]],hall:true}];
-const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()===2;
+  /* 3. bölüm: istasyondan istasyona raylar; 4. bölüm: vagonlar (aşağıda eklenir) */
+  ];
+for(const [A,B,last] of [[14,14],[13,16],[16,13],[14,17],[15,18,1]])GATES.push({A,B,last,open:true});
+for(const g of GATES.slice(10)){const {A,B}=g;g.legs=lineLegs(A,B,g.last);g.stops=lineStops(A,B);g.make=makeLine;}
+for(let i=0;i<4;i++)GATES.push({legs:[[0,24,0]],stops:[2.5,10,16],make:makeWagon});
+GATES.push({legs:[[0,8,0],[0,13,3.6],[0,18,0],[1,11,0]],stops:[2.5,22],make:makeExit,open:true,look:39,far:true});
+for(const g of GATES)if(g.stops)g.waves=g.stops.map(()=>[]);
+const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR','VAGON'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()>=2;
 /* büyük salon: koridorun bittiği yer, genişlik, derinlik, tavan */
 const HALL={from:7,half:7,depth:16,h:6};
 let LEGS=[],STOPS=[],gate=0;
-const legs=[],cells=[],torches=[];let END=0;
+const legs=[],cells=[],torches=[],fires=[];let END=0;
 /* kapı ilerledikçe dalgalar büyür; her kapının son dalgasında o kapının patronu (3) vardır */
 function crowd(count){GATES.forEach((g,i0)=>{const n=i0%PART+(i0/PART|0),size=w=>Math.round((5+n*1.5+w*.5)*count),
     mix=(len,w)=>Array.from({length:len},(_,i)=>(i+w)%4===2?1:(i+w+n)%6===4?2:0);
-  g.waves=g.hall?[[...mix(Math.round(10*count),0),3]]:g.legs.map((_,w)=>mix(size(Math.min(w,3)),w)).slice(0,Math.min(g.base,4));
+  g.waves=g.stops?g.stops.map((_,w)=>mix(size(Math.min(w,3)),w)):g.hall?[[...mix(Math.round(10*count),0),3]]:g.legs.map((_,w)=>mix(size(w),w)).slice(0,g.base);
   if(!g.hall)g.waves[g.waves.length-1].push(3);});}
 for(const g of GATES)g.base=g.waves.length;
 const BOSS_HP=[400,600,900,1400,2400],LANES=[0,-.85,.85,-.45,.45];
@@ -41,7 +42,7 @@ const BOSS_HP=[400,600,900,1400,2400],LANES=[0,-.85,.85,-.45,.45];
 function setGate(n){gate=n;const G5=GATES[n];LEGS=G5.legs;legs.length=0;
   let x=0,z=0,y=0,s=0;for(const [d,len,rise] of LEGS){const [dx,dz]=DIR[d];legs.push({x,z,y,s,dx,dz,len,rise});
     x+=dx*len;z+=dz*len;y+=rise;s+=len;}END=s;
-  STOPS=G5.hall?[{s:HALL.from+1.5,z:G5.waves[0]}]:G5.waves.map((w,i)=>({s:i?legs[i].s:2.5,z:w}));}
+  STOPS=G5.stops?G5.stops.map((v,i)=>({s:v,z:G5.waves[i]})):G5.hall?[{s:HALL.from+1.5,z:G5.waves[0]}]:G5.waves.map((w,i)=>({s:i?legs[i].s:2.5,z:w}));}
 const legAt=s=>legs.find(l=>s<l.s+l.len)||legs[legs.length-1];
 function height(l,u){return l.y+l.rise*clamp((u-HALF)/(l.len-2*HALF),0,1);}
 /* yol üzerindeki s metre ve yana kayma -> dünya noktası */
@@ -113,6 +114,10 @@ function railMaterials(flat){const M=c=>({c,n:flat});
     g.strokeStyle='#8b939c';g.lineWidth=22;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#17733a';g.fillRect(48,98,160,54);g.fillStyle='#fff';g.font='900 30px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('ACİL ÇIKIŞ',128,126);}));
   mat.barrier=M(panel(256,64,(g,w,h)=>{g.fillStyle='#f2f2f2';g.fillRect(0,0,w,h);g.fillStyle='#d42a24';for(let i=-h;i<w;i+=56){g.beginPath();g.moveTo(i,h);g.lineTo(i+28,h);g.lineTo(i+28+h,0);g.lineTo(i+h,0);g.fill();}}));
   mat.redlamp=M(flatColor(255,48,32));
+  mat.sign6=M(sign('#8a1c1c',g=>{g.font='900 48px system-ui';g.fillText('KAPALI',128,66);}));
+  mat.wfloor=makeMaterial(tiles(3,3,[92,96,104],[44,46,50],false,.9),2);mat.wwall=makeMaterial(tiles(2,2,[198,200,196],[128,130,128],false,.8),1.5);
+  mat.wceil=makeMaterial(tiles(2,4,[176,178,180],[110,112,114],false,.4),1.5);mat.seat=M(flatColor(34,62,128));mat.pole=M(flatColor(222,178,30));
+  mat.wdoor=M(panel(128,256,(g)=>{g.fillStyle='#9aa2ac';g.fillRect(0,0,128,256);g.fillStyle='#1b2430';g.fillRect(22,30,84,100);g.strokeStyle='#3a404a';g.lineWidth=8;g.strokeRect(4,4,120,248);g.fillStyle='#d8a81c';g.fillRect(8,150,112,10);}));
   mat.sign4=M(sign('#143c8c',g=>{g.font='900 40px system-ui';g.fillText('İSTASYON',128,48);g.font='700 26px system-ui';g.fillText('⬅ SOLDAN',128,92);}));
   mat.sign5=M(sign('#2a2d33',g=>{g.fillStyle='#ffcf2e';g.font='900 36px system-ui';g.fillText('TURNİKELER',128,48);g.fillStyle='#fff';g.font='700 28px system-ui';g.fillText('ÇIKIŞ ⬆',128,92);}));}
 /* yatay ya da dikey dörtgen (her yüzü aydınlansın diye köşe sırası verilir) */
@@ -128,41 +133,6 @@ function curve(x,z,y,din,dout){const [ix,iz]=DIR[din],[ox,oz]=DIR[dout],cx=x-ix*
   pt=(th,r,h)=>[cx+(-ox*Math.cos(th)+ix*Math.sin(th))*r,y+h,cz+(-oz*Math.cos(th)+iz*Math.sin(th))*r],
   P=(k,o,h)=>pt(k*Math.PI/2,HALF+o,h),seg=track(P);for(let i=0;i<8;i++)seg(i/8,(i+1)/8);
   for(let i=0;i<4;i++){const t=(i+.5)*Math.PI/8;quad('sleeper',pt(t-.06,.45,.03),pt(t-.06,2.55,.03),pt(t+.06,2.55,.03),pt(t+.06,.45,.03),1.2);}}
-/* bariyerle kapalı kol */
-function branch(x,z,y,d){const [dx,dz]=DIR[d],rx=-dz,rz=dx,at=(u,o)=>[x+dx*u+rx*o,z+dz*u+rz*o],L=8,
-  a=at(HALF,-HALF),b=at(L,-HALF),c=at(L,HALF),e=at(HALF,HALF),P=(q,h)=>[q[0],y+h,q[1]];
-  wall(a,b,y,y);wall(c,e,y,y);quad('rfloor',P(e,0),P(c,0),P(b,0),P(a,0));quad('rceil',P(a,CEIL),P(b,CEIL),P(c,CEIL),P(e,CEIL));
-  quad('pit',P(b,-.3),P(c,-.3),P(c,CEIL),P(b,CEIL));straight(at,y,HALF,L);
-  const bar=(y0,y1)=>card('barrier',P(at(1.75,-1.4),y0),P(at(1.75,1.4),y0),P(at(1.75,1.4),y1),P(at(1.75,-1.4),y1));
-  bar(.85,1.2);bar(.35,.6);for(const o of [-1.2,0,1.2]){const p=at(1.8,o);box('steel',p[0]-.05,p[0]+.05,y,y+1.35,p[1]-.05,p[1]+.05);
-    card('redlamp',P(at(1.72,o-.09),1.35),P(at(1.72,o+.09),1.35),P(at(1.72,o+.09),1.53),P(at(1.72,o-.09),1.53));}
-  card('sign4',P(at(1.7,-.75),1.55),P(at(1.7,.75),1.55),P(at(1.7,.75),2.4),P(at(1.7,-.75),2.4));
-  const m=at(.2,0);torches.push([m[0],y+2.6,m[1]]);}
-/* raylar bölümünde bir düz kesim */
-function railLeg(l,i,at,y0){const n=legs.length,first=gate===10&&i===0,last=i===n-1,u0=HALF,u1=l.len-HALF,
-  lamp=(u,side)=>{const h=height(l,u),A=at(u+(side<0?0:.9),side*HALF),B=at(u+(side<0?.9:0),side*HALF);onWall('lamp',A,B,h,h,0,1,2.35,2.55,.05);const m=at(u+.45,side*.9);torches.push([m[0],h+2.35,m[1]]);},
-  signAt=(u,side,k)=>{const A=at(u+(side<0?0:1.4),side*HALF),B=at(u+(side<0?1.4:0),side*HALF),h=height(l,u);onWall(k,A,B,h,h,0,1,1.55,2.28,.05);};
-  if(first){ /* peron ucu: tel kapı ve raylara inen küçük merdiven */
-    const u=3.4,h=height(l,u),P=(uu,o,yy)=>{const a=at(uu,o);return[a[0],h+yy,a[1]];};
-    for(const [o0,o1] of [[-HALF,-.95],[.95,HALF]])card('fence',P(u,o0,0),P(u,o1,0),P(u,o1,2.4),P(u,o0,2.4));
-    card('fence',P(u,-.95,0),P(u+1.1,-1.4,-.3),P(u+1.1,-1.4,2.1),P(u,-.95,2.4));
-    for(const o of [-.95,.95]){const a=at(u,o);box('steel',a[0]-.06,a[0]+.06,h,h+2.55,a[1]-.06,a[1]+.06);}
-    lamp(2.4,1);lamp(6,-1);signAt(1.7,-1,'sign1');return;}
-  if(l.rise){ /* yürüyen merdiven: eğimli küpeşteler */
-    for(const side of [-1,1]){const a=at(u0,side*HALF),b=at(u1,side*HALF),A=side<0?a:b,B=side<0?b:a,ya=side<0?y0:y0+l.rise,yb=side<0?y0+l.rise:y0;
-      onWall('steel',A,B,ya,yb,0,1,.15,.85,.04);onWall('pit',A,B,ya,yb,0,1,.9,1.05,.08);}
-    for(let u=u0+.4,k=0;u<u1-1;u+=3,k++)lamp(u,k%2?1:-1);signAt(u0+.2,-1,'sign5');return;}
-  straight(at,y0,u0,u1);
-  if(last){ /* istasyon: solda peron, aydınlık, tabelalar */
-    const q=(uu,o,yy)=>{const a=at(uu,o);return[a[0],y0+yy,a[1]];};
-    quad('mfloor',q(u0,-HALF,.5),q(u0,-1.14,.5),q(u1,-1.14,.5),q(u1,-HALF,.5));
-    quad('mrib',q(u0,-1.14,0),q(u1,-1.14,0),q(u1,-1.14,.5),q(u0,-1.14,.5));
-    card('yellow',q(u0,-1.24,.51),q(u0,-1.14,.51),q(u1,-1.14,.51),q(u1,-1.24,.51));
-    for(let u=u0+.2,k=0;u<u1-1;u+=2.6,k++){lamp(u,-1);lamp(u+1.3,1);signAt(u,k%2?1:-1,'sign'+[4,0,2][k%3]);}
-    return;}
-  for(const side of [-1,1]){const a=at(u0,side*HALF),b=at(u1,side*HALF),A=side<0?a:b,B=side<0?b:a;onWall('steel',A,B,y0,y0,0,1,2.62,2.72,.06);onWall('pit',A,B,y0,y0,0,1,2.85,2.95,.05);}
-  for(let u=u0+1,k=0;u<u1-.9;u+=4.2,k++)lamp(u,(k+i)%2?1:-1);}
-
 /* dokusu tam oturan levha: a sol alt, b sağ alt, c sağ üst, d sol üst */
 function card(m,a,b,c,d){const out=buf[m]||(buf[m]=[]),s=buf;buf={};quad('q',a,b,c,d,1);const v=buf.q;buf=s;
   const U=[[0,1],[1,1],[1,0],[0,0]];[0,1,2,0,2,3].forEach((k,i)=>{v[i*11+9]=U[k][0];v[i*11+10]=U[k][1];});out.push(...v);}
@@ -183,34 +153,30 @@ function box(m,x0,x1,y0,y1,z0,z1){const q=(a,b,c,d)=>quad(m,a,b,c,d,1.6);
   q([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]);q([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]);
   q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);}
 /* a->b duvarı; yürüyen tarafa bakar (a solda, b sağda) */
-const tex=name=>isRail()?'r'+name:isMetro()?'m'+name:name;
-let station=false,bed=false; /* raylar bölümünde fayanslı kesim; bed: zemin çakıl */
-function wall(a,b,ya,yb){quad(station?'mwall':tex('wall'),[a[0],ya-.3,a[1]],[b[0],yb-.3,b[1]],[b[0],yb+CEIL,b[1]],[a[0],ya+CEIL,a[1]]);
-  if(isMetro()||station){onWall('stripe',a,b,ya,yb,0,1,1.22,1.42,.015);onWall('mrib',a,b,ya,yb,0,1,-.02,.22,.015);}}
+const tex=name=>isMetro()?'m'+name:name;
+function wall(a,b,ya,yb){quad(tex('wall'),[a[0],ya-.3,a[1]],[b[0],yb-.3,b[1]],[b[0],yb+CEIL,b[1]],[a[0],ya+CEIL,a[1]]);
+  if(isMetro()){onWall('stripe',a,b,ya,yb,0,1,1.22,1.42,.015);onWall('mrib',a,b,ya,yb,0,1,-.02,.22,.015);}}
 function pad(x,z,y,open){const h=HALF,c=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]];cells.push([x-h-.01,x+h+.01,z-h-.01,z+h+.01]);
-  quad(station&&!bed?'mfloor':tex('floor'),[c[3][0],y,c[3][1]],[c[2][0],y,c[2][1]],[c[1][0],y,c[1][1]],[c[0][0],y,c[0][1]]);
-  quad(station?'mceil':tex('ceil'),[c[0][0],y+CEIL,c[0][1]],[c[1][0],y+CEIL,c[1][1]],[c[2][0],y+CEIL,c[2][1]],[c[3][0],y+CEIL,c[3][1]]);
+  quad(tex('floor'),[c[3][0],y,c[3][1]],[c[2][0],y,c[2][1]],[c[1][0],y,c[1][1]],[c[0][0],y,c[0][1]]);
+  quad(tex('ceil'),[c[0][0],y+CEIL,c[0][1]],[c[1][0],y+CEIL,c[1][1]],[c[2][0],y+CEIL,c[2][1]],[c[3][0],y+CEIL,c[3][1]]);
   for(let d=0;d<4;d++)if(!open.includes(d))wall(c[d],c[(d+1)%4],y,y);}
-function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=0;torches.length=0;
+function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=0;torches.length=0;fires.length=0;
+  if(GATES[gate].make){GATES[gate].make();return upload();}
   if(GATES[gate].hall){buildHall();return upload();}
   legs.forEach((l,i)=>{const prev=legs[i-1],open=[LEGS[i][0]];if(prev)open.push((LEGS[i-1][0]+2)%4);
-    const rail=isRail(),din=prev?LEGS[i-1][0]:LEGS[i][0],dout=LEGS[i][0],fork=rail&&prev&&(dout-din+4)%4===3,onStairs=rail&&(l.rise||(gate===10&&i===0));
-    if(fork){open.push(din);station=bed=false;branch(l.x,l.z,l.y,din);} /* düz giden kol kapalı, yol soldan */
-    station=rail&&(!!onStairs||i===legs.length-1);bed=rail&&!onStairs;pad(l.x,l.z,l.y,open);
+    pad(l.x,l.z,l.y,open);
     const rx=-l.dz,rz=l.dx,at=(u,off)=>[l.x+l.dx*u+rx*off,l.z+l.dz*u+rz*off],u0=HALF,u1=l.len-HALF,y0=l.y,y1=l.y+l.rise;
     const a=at(u0,-HALF),b=at(u1,-HALF),c=at(u1,HALF),d=at(u0,HALF);
     cells.push([Math.min(a[0],c[0])-.01,Math.max(a[0],c[0])+.01,Math.min(a[1],c[1])-.01,Math.max(a[1],c[1])+.01]);
     wall(a,b,y0,y1);wall(c,d,y1,y0);
-    if(rail&&!onStairs){if(din===dout||!prev)straight((u,o)=>at(u,o),l.y,-HALF,HALF);else curve(l.x,l.z,l.y,din,dout);}
-    quad(station?'mceil':tex('ceil'),[a[0],y0+CEIL,a[1]],[b[0],y1+CEIL,b[1]],[c[0],y1+CEIL,c[1]],[d[0],y0+CEIL,d[1]]);
+    quad(tex('ceil'),[a[0],y0+CEIL,a[1]],[b[0],y1+CEIL,b[1]],[c[0],y1+CEIL,c[1]],[d[0],y0+CEIL,d[1]]);
     const steps=l.rise?Math.round(Math.abs(l.rise)/.2):1,du=(u1-u0)/steps,dy=l.rise/steps;
     for(let k=0;k<steps;k++){const p=at(u0+du*k,-HALF),q=at(u0+du*k,HALF),r=at(u0+du*(k+1),HALF),s=at(u0+du*(k+1),-HALF),h=y0+dy*(k+1);
-      if(l.rise)quad(station?'mrib':tex('floor'),[p[0],h-dy,p[1]],[q[0],h-dy,q[1]],[q[0],h,q[1]],[p[0],h,p[1]],1.4);
-      quad(station&&!bed?'mfloor':tex('floor'),[p[0],h,p[1]],[q[0],h,q[1]],[r[0],h,r[1]],[s[0],h,s[1]],l.rise?1.4:2.4);
-      if(isMetro()||(rail&&l.rise))for(const o of [-1.22,1.08]){const e=at(u0+du*k,o),f=at(u0+du*k,o+.14),g=at(u0+du*(k+1),o+.14),j=at(u0+du*(k+1),o);
+      if(l.rise)quad(tex('floor'),[p[0],h-dy,p[1]],[q[0],h-dy,q[1]],[q[0],h,q[1]],[p[0],h,p[1]],1.4);
+      quad(tex('floor'),[p[0],h,p[1]],[q[0],h,q[1]],[r[0],h,r[1]],[s[0],h,s[1]],l.rise?1.4:2.4);
+      if(isMetro())for(const o of [-1.22,1.08]){const e=at(u0+du*k,o),f=at(u0+du*k,o+.14),g=at(u0+du*(k+1),o+.14),j=at(u0+du*(k+1),o);
         card('yellow',[e[0],h+.012,e[1]],[f[0],h+.012,f[1]],[g[0],h+.012,g[1]],[j[0],h+.012,j[1]]);}}
     /* kaburgalar ve meşaleler */
-    if(rail){railLeg(l,i,at,y0);return;}
     if(isMetro()){let n=0;for(let u=HALF+.3;u<=l.len-HALF;u+=3.2,n++){const h=height(l,u+.6),Y=h+CEIL-.04,
         p=at(u,-.18),q=at(u,.18),r=at(u+1.3,.18),s=at(u+1.3,-.18);
         card('lamp',[p[0],Y,p[1]],[q[0],Y,q[1]],[r[0],Y,r[1]],[s[0],Y,s[1]]);const m=at(u+.65,0);torches.push([m[0],Y-.35,m[1]]);
@@ -224,13 +190,12 @@ function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=
       const p=at(u-.2,-HALF),q=at(u+.2,HALF);box('rib',Math.min(p[0],q[0]),Math.max(p[0],q[0]),h+CEIL-.25,h+CEIL+.1,Math.min(p[1],q[1]),Math.max(p[1],q[1]));
       const side=n%2?1:-1,f=at(u+1.5,side*(HALF-.22));if(u+1.5<l.len-HALF+.5)torches.push([f[0],height(l,u+1.5)+2.05,f[1]]);}});
   /* sondaki duvar ve ahşap kapı */
-  station=isRail();const l=legs[legs.length-1];bed=station&&!l.rise;const ex=l.x+l.dx*l.len,ez=l.z+l.dz*l.len,y=l.y+l.rise;pad(ex,ez,y,[(LEGS[LEGS.length-1][0]+2)%4,LEGS[LEGS.length-1][0]]);
+  const l=legs[legs.length-1],ex=l.x+l.dx*l.len,ez=l.z+l.dz*l.len,y=l.y+l.rise;pad(ex,ez,y,[(LEGS[LEGS.length-1][0]+2)%4,LEGS[LEGS.length-1][0]]);
   const rx=-l.dz,rz=l.dx,at=off=>[ex+l.dx*HALF+rx*off,ez+l.dz*HALF+rz*off],w=(o0,o1,h0,h1,m,S)=>{const a=at(o0),b=at(o1);quad(m,[a[0],y+h0,a[1]],[b[0],y+h0,b[1]],[b[0],y+h1,b[1]],[a[0],y+h1,a[1]],S);};
-  const em=station?'mwall':tex('wall');w(-HALF,-.9,0,CEIL,em);w(.9,HALF,0,CEIL,em);w(-.9,.9,2.6,CEIL,em);
-  if(isRail()&&!l.rise)straight((u,o)=>[ex+l.dx*u-l.dz*o,ez+l.dz*u+l.dx*o],y,-HALF,HALF);
+  const em=tex('wall');w(-HALF,-.9,0,CEIL,em);w(.9,HALF,0,CEIL,em);w(-.9,.9,2.6,CEIL,em);
   const L=at(-.9),R=at(.9);door={L,R,y,dx:l.dx,dz:l.dz};
   for(const o of [-1.7,1.7]){const p=at(o*.7);const far=chapter()>0;torches.push([p[0]-l.dx*(far?.8:.25),y+(far?2.7:2.05),p[1]-l.dz*(far?.8:.25)]);}
-  station=bed=false;upload();}
+  upload();}
 function upload(){meshes=Object.entries(buf).map(([m,v])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{m,b,n:v.length/11};});}
 let door=null,dyn=null;
 
@@ -259,25 +224,7 @@ function buildStation(){const h=HALF,W=HALL.half,T=HALL.h,a=-HALL.from,b=a-HALL.
   door={L:[-.9,b],R:[.9,b],y:0,dx:0,dz:-1};
   for(const x of [-1.7,1.7])torches.push([x,2.7,b+.8]);}
 
-/* turnikeli giriş salonu: en büyük patron */
-function buildTurnstiles(){const h=HALF,W=HALL.half,T=HALL.h,a=-HALL.from,b=a-HALL.depth;
-  const flat=(m,x0,x1,z0,z1,y,down)=>quad(m,[x0,y,down?z0:z1],[x1,y,down?z0:z1],[x1,y,down?z1:z0],[x0,y,down?z1:z0]);
-  const w=(x0,z0,x1,z1,y0,y1,m)=>quad(m||'mwall',[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0]);
-  cells.push([-h-.01,h+.01,a-.01,h+.01],[-W,W,b,a+.01]);
-  flat('mfloor',-h,h,a,h,0);flat('mceil',-h,h,a,h,CEIL,true);w(-h,h,-h,a,-.1,CEIL);w(h,a,h,h,-.1,CEIL);w(h,h,-h,h,-.1,CEIL);
-  flat('mfloor',-W,W,b,a,0);flat('mceil',-W,W,b,a,T,true);
-  w(-W,a,-W,b,0,T);w(W,b,W,a,0,T);w(W,a,h,a,0,T);w(-h,a,-W,a,0,T);w(h,a,-h,a,CEIL,T);w(-W,b,-.9,b,0,T);w(.9,b,W,b,0,T);w(-.9,b,.9,b,2.6,T);
-  const Z=a-8;for(const x of [1.45,2.85,4.25,5.65])for(const s of [-1,1]){const X=x*s;box('train',X-.16,X+.16,0,1.02,Z-.6,Z+.6);box('trim',X-.18,X+.18,1.02,1.1,Z-.62,Z+.62);
-    card(x<2?'redlamp':'lamp',[X-.09,.72,Z+.61],[X+.09,.72,Z+.61],[X+.09,.9,Z+.61],[X-.09,.9,Z+.61]);
-    if(x>2)box('rail',Math.min(X-s*.16,X-s*1.0),Math.max(X-s*.16,X-s*1.0),.82,.88,Z-.03,Z+.03);}
-  for(let z=a-2.5;z>b+1;z-=4.5){for(const x of [-4.9,4.9])box('mrib',x-.35,x+.35,0,T,z-.35,z+.35);
-    for(const x of [-2.5,2.5]){card('lamp',[x-.2,T-.05,z+1.2],[x+.2,T-.05,z+1.2],[x+.2,T-.05,z-1.2],[x-.2,T-.05,z-1.2]);torches.push([x,3.6,z]);}
-    for(const s of [-1,1]){const x=s*(W-.05);card('sign'+[0,2,4][Math.round(-z)%3],[x,1.8,z+s*.9],[x,1.8,z-s*.9],[x,2.9,z-s*.9],[x,2.9,z+s*.9]);}
-    box('train',-W,-W+.6,0,1.7,z-2.8,z-1.8);card('window',[-W+.61,.8,z-1.95],[-W+.61,.8,z-2.65],[-W+.61,1.5,z-2.65],[-W+.61,1.5,z-1.95]);}
-  card('sign5',[-1.3,2.85,b+.05],[1.3,2.85,b+.05],[1.3,4.15,b+.05],[-1.3,4.15,b+.05]);
-  door={L:[-.9,b],R:[.9,b],y:0,dx:0,dz:-1};for(const x of [-1.7,1.7])torches.push([x,2.7,b+.8]);}
-
-function buildHall(){if(isRail())return buildTurnstiles();if(isMetro())return buildStation();const h=HALF,W=HALL.half,T=HALL.h,a=-HALL.from,b=a-HALL.depth;
+function buildHall(){if(isMetro())return buildStation();const h=HALF,W=HALL.half,T=HALL.h,a=-HALL.from,b=a-HALL.depth;
   const flat=(m,x0,x1,z0,z1,y,down)=>down?quad(m,[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]):quad(m,[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]);
   const w=(x0,z0,x1,z1,y0,y1,m)=>quad(m||'wall',[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0]);
   cells.push([-h-.01,h+.01,a-.01,h+.01],[-W,W,b,a+.01]);
@@ -290,6 +237,153 @@ function buildHall(){if(isRail())return buildTurnstiles();if(isMetro())return bu
     torches.push([x-Math.sign(x)*.75,2.3,z]);}
   door={L:[-.9,b],R:[.9,b],y:0,dx:0,dz:-1};
   for(const x of [-1.7,1.7])torches.push([x,2.05,b+.3]);}
+
+/* ---------- 3. bölüm: istasyondan istasyona raylar ---------- */
+const PX=1.6,PIT=-1.2;
+const wl=(m,x0,z0,x1,z1,y0,y1,S)=>quad(m,[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0],S);
+const up=(m,x0,x1,z0,z1,y,S)=>quad(m,[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],S);
+const dn=(m,x0,x1,z0,z1,y,S)=>quad(m,[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],S);
+const area=(x0,x1,z0,z1)=>cells.push([x0-.02,x1+.02,z0-.02,z1+.02]);
+/* yan duvar lambası: side +1 ışık +x yönüne, -1 ise -x yönüne bakar */
+function lampX(x,z,y,side){const X=x+side*.04,a=side>0?z+.45:z-.45,b=side>0?z-.45:z+.45;card('lamp',[X,y,a],[X,y,b],[X,y+.22,b],[X,y+.22,a]);torches.push([x+side*.6,y,z]);}
+function lampZ(x,z,y,side){const Z=z+side*.04,a=side>0?x-.45:x+.45,b=side>0?x+.45:x-.45;card('lamp',[a,y,Z],[b,y,Z],[b,y+.22,Z],[a,y+.22,Z]);torches.push([x,y,z+side*.6]);}
+function signX(k,x,z,y,side,w){const X=x+side*.05,h=(w||1.4)/2,a=side>0?z+h:z-h,b=side>0?z-h:z+h;card(k,[X,y,a],[X,y,b],[X,y+h,b],[X,y+h,a]);}
+function railsZ(x,zFrom,zTo){straight((u,o)=>[x+o,zFrom-u],PIT,0,zFrom-zTo);}
+/* yol boyunca giden basamaklar (merdiven/yürüyen merdiven), x0..x1 genişlik */
+function stairsZ(x0,x1,z0,z1,y0,y1,m){const n=Math.max(2,Math.round(Math.abs(y1-y0)/.2)),dz=(z1-z0)/n,dy=(y1-y0)/n;
+  for(let k=0;k<n;k++){const a=z0+dz*k,b=a+dz,h=y0+dy*(k+1);wl(m,x0,a,x1,a,Math.min(h-dy,h),Math.max(h-dy,h),1.4);up(m,x0,x1,b,a,h,1.4);
+    card('yellow',[x0,h+.012,a],[x1,h+.012,a],[x1,h+.012,a-.07],[x0,h+.012,a-.07]);}}
+function stairsX(x0,x1,z0,z1,y0,y1,m){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n;
+  for(let k=0;k<n;k++){const a=x0+dx*k,b=a+dx,h=y0+dy*(k+1),lo=Math.min(h,h-dy),hi=Math.max(h,h-dy);
+    if(dx>0)wl(m,a,z0,a,z1,lo,hi,1.4);else wl(m,a,z1,a,z0,lo,hi,1.4);
+    up(m,Math.min(a,b),Math.max(a,b),z0,z1,h,1.4);}}
+/* istasyon: solda peron (x=px yürünen hat), sağda ray çukuru; z0 > z1 */
+function station(px,z0,z1,k){const L=px-3,E=px+PX,R=px+6.8,H=5.2;
+  area(L,R,z1,z0);
+  up('mfloor',L,E,z1,z0,0);up('rfloor',E,R,z1,z0,PIT);dn('mceil',L,R,z1,z0,H);
+  wl('mrib',E,z1,E,z0,PIT,0);                       /* peron kenarı */
+  wl('mwall',L,z0,L,z1,0,H);wl('mwall',R,z1,R,z0,PIT,H);
+  onWall('stripe',[L,z0],[L,z1],0,0,0,1,1.3,1.55,.02);onWall('stripe',[R,z1],[R,z0],0,0,0,1,1.3,1.55,.02);
+  card('yellow',[E-.36,.012,z0],[E-.14,.012,z0],[E-.14,.012,z1],[E-.36,.012,z1]);
+  for(let z=z0-2,n=0;z>z1+1;z-=3.4,n++){lampX(L,z,3.1,1);lampX(R,z-1.6,3.1,-1);signX('sign'+[4,0,2,1][(n+k)%4],n%2?R:L,z-1.7,1.75,n%2?-1:1);
+    card('lamp',[px-.7,H-.04,z+.9],[px-.3,H-.04,z+.9],[px-.3,H-.04,z-.9],[px-.7,H-.04,z-.9]);}}
+/* yukarı çıkan merdivenler, peronun sol duvarı boyunca */
+function exitStairs(px,z){const x0=px-3,x1=px-1.35;stairsZ(x0,x1,z,z-5,0,2.6,'mfloor');
+  wl('mrib',x1,z-5,x1,z,0,.45);wl('pit',x0,z-5,x1,z-5,2.6,4.6);
+  for(let i=0;i<=5;i++){const a=z-i,h=i*.52;box('steel',x1-.04,x1+.04,h,h+1,a-.04,a+.04);}
+  signX('sign1',x0,z+1,2.2,1);}
+/* raylara inen küçük kapı */
+function smallGate(x,z){for(const d of [-1.05,1.05])box('steel',x-.06,x+.06,0,2.1,z+d-.06,z+d+.06);
+  card('fence',[x,0,z-1.05],[x+1.15,0,z-1.5],[x+1.15,1.9,z-1.5],[x,1.9,z-1.05]);
+  for(const d of [1,-1]){const a=z+d*1.1,b=z+d*2.6;card('fence',[x-.02,0,d>0?b:a],[x-.02,0,d>0?a:b],[x-.02,1.1,d>0?a:b],[x-.02,1.1,d>0?b:a]);}}
+function barrierAt(x,z){const b=(y0,y1)=>card('barrier',[x-1.6,y0,z],[x+1.6,y0,z],[x+1.6,y1,z],[x-1.6,y1,z]);b(PIT+.85,PIT+1.2);b(PIT+.35,PIT+.6);
+  for(const o of [-1.4,0,1.4]){box('steel',x+o-.05,x+o+.05,PIT,PIT+1.4,z-.08,z-.02);card('redlamp',[x+o-.09,PIT+1.4,z+.02],[x+o+.09,PIT+1.4,z+.02],[x+o+.09,PIT+1.58,z+.02],[x+o-.09,PIT+1.58,z+.02]);}
+  card('sign4',[x-.8,PIT+1.6,z+.01],[x+.8,PIT+1.6,z+.01],[x+.8,PIT+2.5,z+.01],[x-.8,PIT+2.5,z+.01]);}
+/* ön tarafı parçalanmış tren: x ray ortası, z burnu */
+function wreck(x,z,len){const X0=x-1.55,X1=x+1.55,y0=PIT+.45,y1=2.7,end=z-len,door=z-len*.0;
+  /* gövde: peron tarafında binilen kapı boşluğu bırakılır */
+  const dz=wreck.door;
+  for(const [a,b] of [[z-1.4,dz+.95],[dz-.95,end]]){wl('train',X0,a,X0,b,y0,y1);for(let w=a-.5;w-1.3>b;w-=1.9)card('window',[X0-.03,1,w],[X0-.03,1,w-1.3],[X0-.03,2.1,w-1.3],[X0-.03,2.1,w]);}
+  wl('train',X0,dz+.95,X0,dz-.95,2.25,y1);wl('wwall',X0+1.9,dz+.95,X0+1.9,dz-.95,0,2.25);dn('wceil',X0,X0+1.9,dz-.95,dz+.95,2.25);wl('wwall',X0+1.9,dz+.95,X0,dz+.95,0,2.25);wl('wwall',X0,dz-.95,X0+1.9,dz-.95,0,2.25);
+  card('window',[X0+1.87,1,dz+.6],[X0+1.87,1,dz-.6],[X0+1.87,1.9,dz-.6],[X0+1.87,1.9,dz+.6]);torches.push([X0+.8,2,dz]);up('steel',X0-1.85,X0+1.7,dz-.95,dz+.95,0);
+  wl('trim',X0-.02,z-1.4,X0-.02,dz+.95,.45,.8);wl('trim',X0-.02,dz-.95,X0-.02,end,.45,.8);
+  wl('train',X1,end,X1,z-1.4,y0,y1);up('steel',X0,X1,end,z-1.4,y1);
+  /* ezilmiş burun */
+  const q=(m,a,b,c,d)=>quad(m,a,b,c,d,1.2);
+  q('train',[X0,y0,z-1.4],[x-.2,y0+.1,z-.2],[x-.5,1.2,z-.9],[X0,1.5,z-1.4]);
+  q('trim',[x-.2,y0+.1,z-.2],[X1,y0,z-1],[X1+.1,1.1,z-.7],[x-.5,1.2,z-.9]);
+  q('train',[x+.3,1.5,z-1.1],[X1+.2,1.3,z-.6],[X1-.1,2.3,z-1.5],[x+.6,2.5,z-1.9]);
+  q('pit',[X0,y0,z-1.45],[X1,y0,z-1.45],[X1,y1,z-1.45],[X0,y1,z-1.45]);
+  q('window',[X0+.15,1.6,z-1.3],[x-.3,1.35,z-1],[x-.1,2.3,z-1.35],[X0+.15,2.6,z-1.4]);
+  q('steel',[x-.1,2.5,z-1.4],[x+.05,2.5,z-1.35],[x+.9,.9,z+.1],[x+.75,.9,z+.1]);
+  q('train',[x-1.3,y1,z-1.4],[x-.2,y1+.5,z-.7],[x+.2,y1+.35,z-1],[x-.6,y1,z-1.6]);
+  for(let i=0;i<22;i++){const bx=x+(hash(i,1)-.5)*3.2,bz=z+.2+hash(i,2)*2.6,s=.08+hash(i,3)*.22;box(['steel','train','pit','trim'][i%4],bx-s,bx+s,PIT,PIT+s*(1+hash(i,4)),bz-s,bz+s);}
+  fires.push([x-.8,PIT+.15,z+.5],[x+1.1,PIT+.15,z-.1],[x+.2,1.35,z-.75]);torches.push([x,1,z+1]);}
+function lineLegs(A,B,last){const l=[[0,12,0],[1,5,-1.2],[0,A,0],[3,8,0],[0,B,0],[3,5,1.2],[0,12,0]];if(last)l.push([1,4.6,0]);return l;}
+function lineStops(A,B){return[2.5,17,25+A,30+A+B];}
+function makeLine(){const G=GATES[gate],A=LEGS[2][1],B=LEGS[4][1],last=!!G.last,k=gate%PART,tx=5,zf=-12-A,zc=zf-B,H=6,
+  /* tünel duvarı: yüksek ve karanlık, ışıklar duvarda */
+  side=(x,z0,z1)=>{wl('rwall',x[0],z0,x[0],z1,PIT,H);wl('rwall',x[1],z1,x[1],z0,PIT,H);
+    onWall('steel',[x[0],z0],[x[0],z1],0,0,0,1,2.5,2.6,.06);onWall('steel',[x[1],z1],[x[1],z0],0,0,0,1,2.5,2.6,.06);
+    for(let z=z0-1.5,n=0;z>z1+1;z-=4.5,n++)lampX(x[n%2],z,1.7,n%2?-1:1);};
+  /* 1. istasyon */
+  station(0,3,-15,k);wl('mwall',PX+5.2,3,-3,3,PIT,5.2);wl('mwall',-3,-15,PX,-15,0,5.2);wl('rwall',PX,-15,tx-1.8,-15,PIT,5.2);
+  exitStairs(0,-10);smallGate(PX,-12);stairsX(1.5,3.5,-13.2,-10.8,0,PIT,'mrib');up('rfloor',3.5,3.6,-13.2,-10.8,PIT);
+  railsZ(tx,3,-15);
+  /* tünel, birinci kesim */
+  area(tx-1.8,tx+1.8,zf-1.8,-15);up('rfloor',tx-1.8,tx+1.8,zf+1.8,-15,PIT);dn('pit',tx-1.8,tx+1.8,zf+1.8,-15,H);side([tx-1.8,tx+1.8],-15,zf+1.8);
+  railsZ(tx,-15,zf+1.5);
+  /* köşe: düz giden kol bariyerli, yol soldan */
+  area(-4.8,tx+1.8,zf-1.8,zf+1.8);up('rfloor',-4.8,tx+1.8,zf-1.8,zf+1.8,PIT);dn('pit',-4.8,tx+1.8,zf-1.8,zf+1.8,H);
+  wl('rwall',tx+1.8,zf-1.8,tx+1.8,zf+1.8,PIT,H);wl('rwall',tx-1.8,zf+1.8,-4.8,zf+1.8,PIT,H);wl('rwall',-1.2,zf-1.8,tx-1.8,zf-1.8,PIT,H);
+  curve(tx,zf,PIT,0,3);straight((u,o)=>[tx-1.5-u,zf-o],PIT,0,5);curve(-3,zf,PIT,3,0);
+  wl('rwall',-4.8,zf+1.8,-4.8,zf-1.8,PIT,H);
+  lampZ(1,zf-1.8,1.7,1);
+  area(tx-1.8,tx+1.8,zf-9,zf-1.8);up('rfloor',tx-1.8,tx+1.8,zf-9,zf-1.8,PIT);dn('pit',tx-1.8,tx+1.8,zf-9,zf-1.8,H);
+  side([tx-1.8,tx+1.8],zf-1.8,zf-9);wl('pit',tx-1.8,zf-9,tx+1.8,zf-9,PIT,H);railsZ(tx,zf-1.5,zf-9);barrierAt(tx,zf-2.6);
+  /* ikinci kesim */
+  area(-4.8,-1.2,zc+4,zf-1.8);up('rfloor',-4.8,-1.2,zc+4,zf-1.8,PIT);dn('pit',-4.8,-1.2,zc+4,zf-1.8,H);side([-4.8,-1.2],zf-1.8,zc+4);
+  railsZ(-3,zf-1.5,zc+4);
+  /* varış istasyonu */
+  const z1=zc-(last?30:19);
+  station(-8,zc+4,z1,k+1);wl('mwall',-11,zc+4,-4.8,zc+4,0,5.2);wl('rwall',-6.4,zc+4,-4.8,zc+4,PIT,5.2);wl('pit',-4.8,zc+4,-1.2,zc+4,5.2,H);
+  wl('mwall',-11,z1,-6.4,z1,0,5.2);wl('pit',-6.4,z1,-1.2,z1,PIT,5.2); /* ray tarafı açık, karanlık */
+  stairsX(-4.5,-6.5,zc-1.2,zc+1.2,PIT,0,'mrib');wl('mrib',-6.5,zc+1.2,-4.5,zc+1.2,PIT,0);
+  for(const d of [-1.3,1.3])box('steel',-6.5,-6.38,0,1.1,zc+d-.05,zc+d+.05);
+  if(last){railsZ(-3,zc+4,zc-4);wreck.door=zc-12;wreck(-3,zc-4,z1*-1+zc-5);}
+  else{railsZ(-3,zc+4,z1);exitStairs(-8,zc-13);}}
+
+/* ---------- 4. bölüm: vagonlar ---------- */
+function makeWagon(){const W=1.6,end=-(END+HALF),H=2.9,k=gate%PART;area(-W,W,end,2);
+  up('wfloor',-W,W,end,2,0,1.6);dn('wceil',-W,W,end,2,H,1.6);
+  wl('wwall',-W,2,-W,end,0,H);wl('wwall',W,end,W,2,0,H);wl('wwall',W,2,-W,2,0,H);
+  wl('wwall',-W,end,-.9,end,0,H);wl('wwall',.9,end,W,end,0,H);wl('wwall',-.9,end,.9,end,2.6,H);
+  for(const s of [-1,1]){const x=s*W,face=(m,za,zb,y0,y1,lift)=>{const X=x-s*lift,a=s<0?za:zb,b=s<0?zb:za;card(m,[X,y0,a],[X,y0,b],[X,y1,b],[X,y1,a]);};
+    face('stripe',1.9,end+.05,.9,1.02,.01);
+    for(let z=0,n=0;z-4>end;z-=6,n++){
+      face('window',z,z-1.6,1.15,2.15,.02);face('window',z-1.8,z-3.4,1.15,2.15,.02);      /* camlar */
+      face('window',z-3.9,z-4.5,.3,2.3,.025);face('window',z-4.6,z-5.2,.3,2.3,.025);       /* kapılar */
+      face('sign'+[0,2,4,1][(n+k+(s>0?1:0))%4],z-.9,z-2.5,2.3,2.72,.03);
+      const X0=Math.min(x,x-s*.45),X1=Math.max(x,x-s*.45);box('seat',X0,X1,.32,.52,z-3.4,z);box('seat',Math.min(x,x-s*.14),Math.max(x,x-s*.14),.52,1.08,z-3.4,z);
+      for(const zz of [z+.05,z-3.55])box('pole',x-s*.52-.025,x-s*.52+.025,0,H,zz-.025,zz+.025);}
+    box('pole',s*.75-.02,s*.75+.02,2.42,2.47,end+.5,1.5);}
+  for(let z=-1,n=0;z>end+1;z-=3.2,n++){card('lamp',[-.22,H-.03,z+.8],[.22,H-.03,z+.8],[.22,H-.03,z-.8],[-.22,H-.03,z-.8]);torches.push([0,H-.5,z]);}
+  door={L:[-.9,end],R:[.9,end],y:0,dx:0,dz:-1};}
+
+/* ---------- 4. bölüm sonu: peron, yürüyen merdivenler, turnikeler, karanlık koridor ---------- */
+function makeExit(){const Y=3.6,T=Y+4.6,C=Y+3.2;
+  /* alt peron */
+  area(-6,6,-9.5,2);up('mfloor',-6,6,-9.5,2,0);dn('mceil',-6,6,-9.5,2,5);
+  wl('mwall',-6,2,-6,-9.5,0,5);wl('mwall',6,-9.5,6,2,0,5);wl('train',6,2,-6,2,0,5);wl('pit',.9,1.98,-.9,1.98,0,2.5);
+  wl('mwall',-6,-9.5,-4.6,-9.5,0,5);wl('mwall',-1.9,-9.5,-1.6,-9.5,0,5);wl('mwall',1.6,-9.5,6,-9.5,0,5);
+  for(const z of [-1,-5]){lampX(-6,z,3,1);lampX(6,z,3,-1);signX('sign4',-6,z-2,1.8,1);signX('sign1',6,z-2,1.8,-1);}
+  /* yukarı giden yürüyen merdiven (yürünen) */
+  area(-1.6,1.6,-19.5,-9.5);stairsZ(-1.6,1.6,-9.5,-19.5,0,Y,'mrib');
+  wl('mwall',-1.6,-9.5,-1.6,-19.5,0,C+1.4);wl('mwall',1.6,-19.5,1.6,-9.5,0,C+1.4);quad('mceil',[-1.6,3.4,-9.5],[1.6,3.4,-9.5],[1.6,C+1,-19.5],[-1.6,C+1,-19.5]);
+  for(const s of [-1,1]){const X=s*1.55;quad('pit',[X,1,-9.5],[X,Y+1,-19.5],[X,Y+1.14,-19.5],[X,1.14,-9.5]);}
+  for(let z=-11,y=.6;z>-19;z-=3,y+=1.08){lampX(-1.6,z,y+2,1);lampX(1.6,z-1.5,y+2.5,-1);}
+  /* yandaki aşağı inen merdiven */
+  stairsZ(-4.6,-1.9,-9.5,-17,0,-2.6,'mrib');wl('rwall',-4.6,-9.5,-4.6,-17,-2.6,5);wl('rwall',-1.9,-17,-1.9,-9.5,-2.6,5);wl('pit',-4.6,-17,-1.9,-17,-2.6,5);
+  signX('sign1',-4.6,-10.8,1.9,1);
+  /* turnike salonu */
+  area(-6,6,-37.5,-19.5);up('mfloor',-6,6,-37.5,-19.5,Y);dn('mceil',-6,6,-37.5,-19.5,T);
+  wl('mwall',-6,-19.5,-6,-37.5,Y,T);wl('mwall',6,-37.5,6,-19.5,Y,T);wl('mwall',-1.6,-19.5,-6,-19.5,Y,T);wl('mwall',6,-19.5,1.6,-19.5,Y,T);wl('mwall',1.6,-19.5,-1.6,-19.5,C+1,T);
+  wl('mwall',-6,-37.5,-1.5,-37.5,Y,T);wl('mwall',1.5,-37.5,6,-37.5,Y,T);wl('mwall',-1.5,-37.5,1.5,-37.5,C,T);
+  const Z=-30;for(const x of [1.45,2.85,4.25,5.65])for(const s of [-1,1]){const X=x*s;box('train',X-.16,X+.16,Y,Y+1.02,Z-.6,Z+.6);box('trim',X-.18,X+.18,Y+1.02,Y+1.1,Z-.62,Z+.62);
+    card(x<2?'redlamp':'lamp',[X-.09,Y+.72,Z+.61],[X+.09,Y+.72,Z+.61],[X+.09,Y+.9,Z+.61],[X-.09,Y+.9,Z+.61]);
+    if(x>2)box('rail',Math.min(X-s*.16,X-s),Math.max(X-s*.16,X-s),Y+.82,Y+.88,Z-.03,Z+.03);}
+  for(let z=-22;z>-37;z-=4.5){lampX(-6,z,Y+2.8,1);lampX(6,z,Y+2.8,-1);signX('sign'+(Math.round(-z)%2?0:2),-6,z-2,Y+1.6,1);signX('sign5',6,z-2,Y+1.6,-1);
+    for(const x of [-2.5,2.5]){card('lamp',[x-.2,T-.05,z+1],[x+.2,T-.05,z+1],[x+.2,T-.05,z-1],[x-.2,T-.05,z-1]);torches.push([x,T-1,z]);}}
+  card('sign5',[-1.3,C+.1,-37.45],[1.3,C+.1,-37.45],[1.3,C+1.4,-37.45],[-1.3,C+1.4,-37.45]);
+  /* kapı yok: sola ve sağa dönen koridor; sol kapalı, sağ karanlık */
+  area(-7,14,-40.5,-37.5);up('mfloor',-7,1.5,-40.5,-37.5,Y);up('rfloor',1.5,14,-40.5,-37.5,Y);dn('mceil',-7,1.5,-40.5,-37.5,C);dn('pit',1.5,14,-40.5,-37.5,C);
+  wl('mwall',-7,-40.5,1.5,-40.5,Y,C);wl('rwall',1.5,-40.5,14,-40.5,Y,C);wl('mwall',-1.5,-37.5,-7,-37.5,Y,C);wl('rwall',14,-37.5,1.5,-37.5,Y,C);
+  wl('pit',14,-40.5,14,-37.5,Y,C);wl('mwall',-7,-37.5,-7,-40.5,Y,C);
+  /* sol taraf: kapalı kepenk ve bariyer */
+  for(let y=Y;y<C-.1;y+=.24)box('steel',-4.75,-4.65,y,y+.18,-40.5,-37.5);
+  card('barrier',[-4.2,Y+.7,-37.6],[-4.2,Y+.7,-40.4],[-4.2,Y+1.15,-40.4],[-4.2,Y+1.15,-37.6]);
+  lampZ(-2.8,-40.5,Y+2.4,1);signX('sign6',-4.6,-39,Y+1.6,1);
+  door=null;}
 
 /* ---------- gölgelendirici ---------- */
 const VS=`attribute vec3 p,n,t;attribute vec2 uv;uniform mat4 VP;varying vec3 P,N,T;varying vec2 U;void main(){P=p;N=n;T=t;U=uv;gl_Position=VP*vec4(p,1.);}`;
@@ -326,7 +420,7 @@ function drawQuad(a,b,c,d,col,nor,uv){const sv=buf;buf={};quad('q',a,b,c,d,1);co
 /* ---------- oyun ---------- */
 let on=false,S=null,eye=[0,1.6,0],yawC=0,pitch=0,VP=null,W2=0,H2=0;
 /* yeni kapının mekânını kur */
-function load3(n){setGate(n);build();Object.assign(S,{s:0,stop:0,fight:false,z:[],queue:[],door:0,fade:1,banner:'',bannerT:0});yawC=0;pitch=0;lock=null;parts=[];floats=[];}
+function load3(n){setGate(n);build();Object.assign(S,{s:0,stop:0,fight:false,z:[],queue:[],door:0,look:0,looked:false,fade:1,banner:'',bannerT:0});yawC=0;pitch=0;lock=null;parts=[];floats=[];}
 function start(from){const n=from>0?from:0;const ok=init();if(!ok){$('note').textContent='';alert('Bu cihazda 3 boyutlu çizim (WebGL) açılamadı.');return;}
   menu();audio();on=true;glc.hidden=false;crowd(DIFF[prefs.diff].count);
   S={spawnT:0,hp:100,score:0,kills:0,total:GATES.reduce((t,g)=>t+g.waves.flat().length,0),paused:false,over:false,step:0,id:1};
@@ -337,7 +431,8 @@ function resize3(){const r=Math.min(1.5,devicePixelRatio||1);W2=Math.round(inner
 addEventListener('resize',()=>{if(on)resize3();});
 function camera(dt){const l=point(S.s,0),ahead=point(Math.min(END+HALF,S.s+2.4),0),walking=!S.fight&&!S.over;
   const want=S.s>END-3?Math.atan2(legs[legs.length-1].dx,-legs[legs.length-1].dz):Math.atan2(ahead[0]-l[0],-(ahead[2]-l[2]));
-  yawC+=wrap(want-yawC)*Math.min(1,dt*4.5);pitch+=((ahead[1]-l[1])*.16-.04-pitch)*Math.min(1,dt*3);
+  const G=GATES[gate],aim0=G.look&&!S.looked&&S.s>G.look-3?(S.look>0?-Math.PI/2:0):want;
+  yawC+=wrap(aim0-yawC)*Math.min(1,dt*4.5);pitch+=((ahead[1]-l[1])*.16-.04-pitch)*Math.min(1,dt*3);
   if(walking)S.step+=dt*8;const bob=walking?Math.abs(Math.sin(S.step*.9))*.06:0;
   eye=[l[0]+(shake>0?rand(-.05,.05)*shake:0),l[1]+1.62+bob,l[2]];
   const asp=innerWidth/innerHeight,fov=clamp(2*Math.atan(Math.tan(27*Math.PI/180)/asp),58*Math.PI/180,84*Math.PI/180),f=1/Math.tan(fov/2),n=.08,far=80;
@@ -369,7 +464,7 @@ function fire(){lock=null;const list=visibleZ(),a=aimAt(list);if(!a)return;const
   else hit(t,Math.round(w.dmg*(head?2.5:1)),head);
   if(w.mag&&ammo[k]<=0)reload();}
 function end(won){S.over=true;S.won=won;lock=null;$('hud').hidden=true;
-  $('overH').textContent=won?'SON İSTASYON TAMAM':'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`${CHAPTERS[chapter()]} ${gate%PART+1}'den devam et`;$('overT').textContent=`${S.kills}/${S.total} zombi · ${S.score} puan${won?'\nSonraki bölüm yakında.':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
+  $('overH').textContent=won?'BÖLÜM TAMAM':'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`${CHAPTERS[chapter()]} ${gate%PART+1}'den devam et`;$('overT').textContent=`${S.kills}/${S.total} zombi · ${S.score} puan${won?'\nSonraki bölüm yakında.':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
 function update(dt){const d=DIFF[prefs.diff];
   if(S.fade>0)S.fade-=dt*1.4;
   if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)S.banner='';}
@@ -383,6 +478,9 @@ function update(dt){const d=DIFF[prefs.diff];
         S.spawnT=2.8/d.count;}
     if(!S.queue.length&&!S.z.some(z=>!z.dead)){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+25);lock=null;}}
   else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;st.z.slice(0,14).forEach((t,i)=>artOf({t,bi:gate%PART,id:S.id+i}).im);if(st.z.includes(3))artOf({t:3,bi:gate%PART}).im;}}
+  else if(GATES[gate].look&&!S.looked&&S.s>=GATES[gate].look){S.s=GATES[gate].look;S.look+=dt;if(S.look>2.8)S.looked=true;} /* önce kapalı sola bak */
+  else if(GATES[gate].open&&S.s>=END-.4){S.door+=dt*.7;S.fade=Math.min(1,S.door);
+    if(S.door>=1){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+30);load3(gate+1);}else end(true);}}
   else if(!S.door&&S.s<END-(GATES[gate].hall?3.2:.4))S.s=Math.min(END-(GATES[gate].hall?3.2:.4),S.s+dt*2.4);
   else if(S.door<1){if(!S.door)SND.stage();S.door=Math.min(1,S.door+dt*.55);}
   else{S.s+=dt*1.4;if(S.s>END+1.2){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+30);load3(gate+1);}else end(true);}}
@@ -398,14 +496,14 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
   const metro=isMetro(),rails=isRail();
   /* metroda lambalar beyaz; arada biri titrer */
   near.forEach((o,k)=>{L.set(o.p,k*3);F[k]=(GATES[gate].hall?1.7:1)*(metro?(o.i%5===3&&Math.sin(t/45)*Math.sin(t/130)>.3?.35:1):.85+.1*Math.sin(t/90+o.i*7)+.08*Math.sin(t/37+o.i*3));});
-  gl.uniform3fv(loc.LC,metro?[.8,.9,1]:rails?[1,.86,.66]:[1,.66,.4]);gl.uniform3fv(loc.AMB,metro?[.2,.22,.25]:rails?[.15,.15,.17]:[.075,.085,.12]);gl.uniform1f(loc.emit,0);
+  gl.uniform3fv(loc.LC,metro?[.8,.9,1]:rails?[1,.86,.66]:[1,.66,.4]);gl.uniform3fv(loc.AMB,metro?[.2,.22,.25]:rails?(gate>=15?[.19,.2,.23]:[.13,.13,.15]):[.075,.085,.12]);gl.uniform1f(loc.emit,0);
   gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.L,L);gl.uniform1fv(loc.F,F);gl.uniform1f(loc.glow,0);gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.muzzle,Math.max(0,flash)*14);
   for(const m of meshes){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|window|sign|redlamp)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
   gl.uniform1f(loc.emit,0);
   /* tünelin sonundaki büyük oda ve metro kapıları demirden */
-  const dm=rails&&gate<13?mat.fence:chapter()||GATES[gate].hall?mat.iron:mat.door;
+  const dm=gate>=15?mat.wdoor:chapter()||GATES[gate].hall?mat.iron:mat.door;
   /* çift kanatlı kapı: menteşelerinden ileri açılır */
-  {const {L:a,R:b,y,dx,dz}=door,o=S.door*1.55,ux=(b[0]-a[0])/2,uz=(b[1]-a[1])/2;
+  if(door){const {L:a,R:b,y,dx,dz}=door,o=S.door*1.55,ux=(b[0]-a[0])/2,uz=(b[1]-a[1])/2;
     const panel=(h,sx,sz,u0,u1)=>{const e=[h[0]+sx*Math.cos(o)+dx*.9*Math.sin(o),h[1]+sz*Math.cos(o)+dz*.9*Math.sin(o)];
       const l=u0<u1?h:e,r=u0<u1?e:h;drawQuad([l[0],y,l[1]],[r[0],y,r[1]],[r[0],y+2.6,r[1]],[l[0],y+2.6,l[1]],dm.c,dm.n,[[Math.min(u0,u1),1],[Math.max(u0,u1),1],[Math.max(u0,u1),0],[Math.min(u0,u1),0]]);};
     panel(a,ux,uz,0,.5);panel(b,-ux,-uz,1,.5);}
@@ -418,7 +516,7 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
     gl.uniform1f(loc.white,z.flash>0?1:0);gl.uniform1f(loc.alpha,z.dead?clamp((1.4-z.dead)*1.6,0,1):1);
     drawQuad([p[0]-fx,y,p[2]-fz],[p[0]+fx,y,p[2]+fz],[p[0]+fx+cy*sway+bx,y+hh,p[2]+fz+sy*sway+bz],[p[0]-fx+cy*sway+bx,y+hh,p[2]-fz+sy*sway+bz],tx,mat.flat,[[u,v+.5],[u+.125,v+.5],[u+.125,v],[u,v]]);}
   gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.glow,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  for(const p of chapter()?[]:torches){const s=.2+.03*Math.sin(t/60+p[0]*5);drawQuad([p[0]-cy*s,p[1]-.12,p[2]-sy*s],[p[0]+cy*s,p[1]-.12,p[2]+sy*s],[p[0]+cy*s,p[1]+.45,p[2]+sy*s],[p[0]-cy*s,p[1]+.45,p[2]-sy*s],mat.flat,mat.flat);}
+  for(const p of chapter()?fires:torches){const s=.2+.03*Math.sin(t/60+p[0]*5);drawQuad([p[0]-cy*s,p[1]-.12,p[2]-sy*s],[p[0]+cy*s,p[1]-.12,p[2]+sy*s],[p[0]+cy*s,p[1]+.45,p[2]+sy*s],[p[0]-cy*s,p[1]+.45,p[2]-sy*s],mat.flat,mat.flat);}
   gl.depthMask(true);}
 function overlay(dt){const W=innerWidth,H=innerHeight;c.clearRect(0,0,W,H);
   for(const q of parts){q.t-=dt;q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.fillStyle=q.c;c.globalAlpha=clamp(q.t*3,0,1);c.beginPath();c.arc(q.x,q.y,q.r,0,TAU);c.fill();}
