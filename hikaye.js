@@ -27,11 +27,11 @@ for(let i=0;i<4;i++)GATES.push({legs:[[0,24,0]],stops:[2.5,10,16],make:makeWagon
 GATES.push({legs:[[0,8,0],[0,13,3.6],[0,18,0],[1,11,0]],stops:[2.5,22],make:makeExit,open:true,look:39,far:true});
 /* 5. bölüm: cadde. sp: zombilerin yanlara yayılması, out: gök görünür, rain: yağmur, drop: yukarıdan atlarlar */
 /* 5. bölüm: her kısım bir sonrakine mağaza kapısından ya da sokaktan bağlanır. in: z bundan büyükken kapalı mekân */
-GATES.push({legs:[[0,8,0],[0,10,3.6],[0,26,0],[1,20,0],[0,10,0]],stops:[2.5,20,29,46,54],make:makeStreet1,open:true,out:true,rain:true,sp:2.4,in:-15,inFar:-51},
+GATES.push({legs:[[0,8,0],[0,10,3.6],[0,26,0],[1,20,0],[0,11,0]],stops:[2.5,20,29,46,54],make:makeStreet1,open:true,out:true,rain:true,sp:2.4,in:-15,inFar:-51},
   {legs:[[0,18,0],[0,18,0],[3,12,0]],stops:[2.5,10,20,27,38],make:makeStreet2,open:true,out:true,rain:true,sp:1.4,drop:17,in:-18},
-  {legs:[[0,46,0],[3,10,0]],stops:[2.5,14,24,34],make:makeStreet3,open:true,out:true,rain:true,sp:2.6,inX:-7},
+  {legs:[[0,46,0],[3,10,0],[0,11,0]],stops:[2.5,14,24,34],make:makeStreet3,open:true,out:true,rain:true,sp:2.6,inFar:-53},
   {legs:[[0,16,0],[0,42,0]],stops:[2.5,18,28,38],make:makeStreet4,open:true,out:true,rain:true,sp:2.4,in:-16},
-  {legs:[[0,30,0]],stops:[2.5,14],make:makeHospital,open:true,sp:2.4,bright:true});
+  {legs:[[0,20,0]],stops:[2.5,12],make:makeHospital,open:true,out:true,rain:true,sp:2.4});
 for(const g of GATES)if(g.stops)g.waves=g.stops.map(()=>[]);
 const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR','VAGON','CADDE'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()>=2;
 /* büyük salon: koridorun bittiği yer, genişlik, derinlik, tavan */
@@ -42,8 +42,8 @@ const legs=[],cells=[],torches=[],fires=[];let END=0;
 function crowd(count){GATES.forEach((g,i0)=>{const n=i0%PART+(i0/PART|0),size=w=>Math.round((5+n*1.5+w*.5)*count),
     mix=(len,w)=>Array.from({length:len},(_,i)=>(i+w)%4===2?1:(i+w+n)%6===4?2:0);
   g.waves=g.stops?g.stops.map((_,w)=>mix(size(Math.min(w,3)),w)):g.hall?[mix(Math.round(12*count),0)]:g.legs.map((_,w)=>mix(size(w),w)).slice(0,g.base);
-  /* bütün patronlar en sonda, sırayla ve tek tek */
-  if(i0===GATES.length-1)g.waves[g.waves.length-1].push(...BOSSES.map(()=>3));});}
+  /* oyunun sonunda tek patron */
+  if(i0===GATES.length-1)g.waves[g.waves.length-1].push(3);});}
 for(const g of GATES)g.base=g.waves.length;
 const BOSS_HP=[700,1000,1500,2100,3600],LANES=[0,-.85,.85,-.45,.45];
 /* durulan yerler hep düz bölümün başı: köşeye yakın durulursa karakter yarım dönük kalır */
@@ -466,7 +466,7 @@ function blockX(x0,x1,z){for(let x=x0+2,i=0;x<x1;x+=3.6,i++){car(x,z+(i%2?.5:-.3
 function blockZ(x,z0,z1){for(let z=z0+2,i=0;z<z1;z+=3.9,i++){car(x+(i%2?.4:-.3),z,(i+1)%4,{flip:i%2===0});if(i%2===0)fires.push([x-.3,1.6,z],[x,1.2,z+.6]);torches.push([x-1.2,2,z]);}}
 /* mağaza içi: duvar, zemin, tavan */
 function room(x0,x1,z0,z1,H,skip){area(x0,x1,z0,z1);up('mfloor',x0,x1,z0,z1,.004,1.6);dn('mceil',x0,x1,z0,z1,H,1.6);
-  if(skip!=='w')wl('wwall',x0,z1,x0,z0,0,H);if(skip!=='e')wl('wwall',x1,z0,x1,z1,0,H);if(skip!=='n')wl('wwall',x0,z0,x1,z0,0,H);if(skip!=='s')wl('wwall',x1,z1,x0,z1,0,H);}
+  const no=skip||'';if(!no.includes('w'))wl('wwall',x0,z1,x0,z0,0,H);if(!no.includes('e'))wl('wwall',x1,z0,x1,z1,0,H);if(!no.includes('n'))wl('wwall',x0,z0,x1,z0,0,H);if(!no.includes('s'))wl('wwall',x1,z1,x0,z1,0,H);}
 function ceilLamps(x,z0,z1,H){for(let z=z1-2;z>z0+1;z-=4){card('lamp',[x-.15,H-.02,z+.8],[x+.15,H-.02,z+.8],[x+.15,H-.02,z-.8],[x-.15,H-.02,z-.8]);torches.push([x,H-.5,z]);}}
 /* açık kapı boşluğu olan vitrin; yaw yönünde yürüyen karşıdan görür. Kapı 2 m genişliğinde, w yarım genişlik */
 function shopFront(x,z,yaw,w,name){const [rx,rz]=DIR[(yaw+1)%4],[fx,fz]=DIR[yaw],P=(u,y,o)=>[x+rx*u-fx*(o||0),y,z+rz*u-fz*(o||0)],
@@ -475,7 +475,7 @@ function shopFront(x,z,yaw,w,name){const [rx,rz]=DIR[(yaw+1)%4],[fx,fz]=DIR[yaw]
     card('goods',P(s<0?-w:1.2,.7,.04),P(s<0?-1.2:w,.7,.04),P(s<0?-1.2:w,2.5,.04),P(s<0?-w:1.2,2.5,.04));
     for(const u of [1,w]){const p=P(s*u,0,.06);box('steel',p[0]-.07,p[0]+.07,0,2.6,p[2]-.07,p[2]+.07);}}
   face('wwall',-1,1,2.5,3.6,.02);card(name,P(-1.6,2.65,.12),P(1.6,2.65,.12),P(1.6,3.75,.12),P(-1.6,3.75,.12));
-  torches.push(P(0,2.6,1.4),P(0,2.6,-1.6));}
+  torches.push(P(0,2.6,1.4));}
 function shelves(xs,z0,z1){for(const x of xs)for(let z=z1;z-3.6>z0;z-=5){box('steel',x-.35,x+.35,0,.12,z-3.6,z);box('steel',x-.35,x+.35,1.75,1.85,z-3.6,z);
     for(const s of [-1,1]){const X=x+s*.36,a=s>0?z:z-3.6,b=s>0?z-3.6:z;card('goods',[X,.12,a],[X,.12,b],[X,1.75,b],[X,1.75,a]);}
     card('goods',[x-.36,.12,z+.01],[x+.36,.12,z+.01],[x+.36,1.75,z+.01],[x-.36,1.75,z+.01]);}}
@@ -484,6 +484,11 @@ function racks(xs,z0,z1){for(const x of xs)for(let z=z1,n=0;z-3>z0;z-=4.4,n++){b
     for(let u=.25,i=0;u<2.8;u+=.34,i++){const m='car'+(Math.abs(Math.round(x))+n+i)%4,len=.75+hash(i,n)*.35;box(m,x-.3,x+.3,1.55-len,1.55,z-u-.09,z-u+.09);}}}
 function mannequin(x,z,m){box('steel',x-.03,x+.03,0,.8,z-.03,z+.03);box(m,x-.24,x+.24,.8,1.55,z-.13,z+.13);box('conc',x-.12,x+.12,1.62,1.9,z-.12,z+.12);box('steel',x-.25,x+.25,0,.04,z-.25,z+.25);}
 
+function backWall(cx,B){wl('wwall',cx-6,B,cx-.9,B,0,3.6);wl('wwall',cx+.9,B,cx+6,B,0,3.6);wl('wwall',cx-.9,B,cx+.9,B,2.6,3.6);
+  card('sign1',[cx-.8,2.7,B+.05],[cx+.8,2.7,B+.05],[cx+.8,3.5,B+.05],[cx-.8,3.5,B+.05]);for(const x of [-.98,.98])box('steel',cx+x-.08,cx+x+.08,0,2.6,B-.1,B+.1);}
+function marketInside(cx,F){const B=F-22;room(cx-6,cx+6,B,F,3.6,'ns');backWall(cx,B);shelves([cx-4.6,cx-2.5,cx+2.5,cx+4.6],B,F-4);for(const x of [-3.5,0,3.5])ceilLamps(cx+x,B,F,3.6);}
+function clothesInside(cx,F){const B=F-20;room(cx-6,cx+6,B,F,3.6,'ns');backWall(cx,B);racks([cx-4.4,cx-2.6,cx+2.6,cx+4.4],B,F-5);
+  for(const x of [-5.3,5.3])for(let i=0;i<3;i++)mannequin(cx+x,F-7-i*5,'car'+i);for(const x of [-3.5,0,3.5])ceilLamps(cx+x,B,F,3.6);}
 /* 1) metro çıkışı, geniş cadde, sağa dönüş, kapalı yol, markete giriş */
 function makeStreet1(){const Y=3.6;
   area(-1.5,1.5,-18,2);up('mfloor',-1.5,1.5,-8,2,0);dn('mceil',-1.5,1.5,-8,2,3);wl('mwall',-1.5,2,-1.5,-8,0,3);wl('mwall',1.5,-8,1.5,2,0,3);wl('pit',1.5,2,-1.5,2,0,3);
@@ -491,14 +496,14 @@ function makeStreet1(){const Y=3.6;
   stairsZ(-1.5,1.5,-8,-18,0,Y,'mrib');wl('mwall',-1.5,-8,-1.5,-18,0,Y+1.1);wl('mwall',1.5,-18,1.5,-8,0,Y+1.1);dn('mceil',-1.5,1.5,-11,-8,3);
   signX('sign1',-1.5,-7,1.8,1);
   const first=buf,t0=torches.length,f0=fires.length,c0=cells.length;buf={};
-  city([[-7,7,-51,-18],[-7,29,-51,-37]],[[0,1,-18,-1.5,1.5],[0,-1,-51,17,23]]);
+  city([[-7,7,-51,-18],[-7,29,-51,-37]],[[0,1,-18,-1.5,1.5],[0,-1,-51,14,26]]);
   for(let z=-20;z>-36;z-=4)card('yellow',[-.08,.012,z],[.08,.012,z],[.08,.012,z-2],[-.08,.012,z-2]);
   for(let x=6;x<17;x+=4)card('yellow',[x,.012,-43.92],[x+2,.012,-43.92],[x+2,.012,-44.08],[x,.012,-44.08]);
   for(const [x,z,k] of [[-5.4,-24,-1],[5.4,-32,1],[-5.4,-42,-1]])streetLamp(x,z,k);
   car(-4.2,-27,0,{boom:true});car(4.3,-25,2,{flip:true});busShape(-5,-31,7);car(4.4,-35,1,{boom:true});car(12,-39,3,{boom:true,x:true});
   streetSign('sign10',3.5,-49.5,0);streetSign('sign11',17,-39.5,1);
-  blockZ(25.5,-51,-37);shopFront(20,-51,0,3,'sign8');
-  room(17,23,-58,-51,3.6,'s');shelves([17.8,22.2],-58,-52);ceilLamps(20,-58,-51,3.6);card('sign1',[19.2,2.5,-57.95],[20.8,2.5,-57.95],[20.8,3.3,-57.95],[19.2,3.3,-57.95]);
+  blockZ(25.5,-51,-37);shopFront(20,-51,0,6,'sign8');
+  marketInside(20,-51);
   /* cadde merdivenin tepesine kaldırılır */
   for(const k in buf){const v=buf[k];for(let i=1;i<v.length;i+=11)v[i]+=Y;(first[k]||(first[k]=[])).push(...v);}buf=first;
   for(const t of torches.slice(t0))t[1]+=Y;for(const t of fires.slice(f0))t[1]+=Y;
@@ -510,9 +515,7 @@ function raise(k,Y){const keep=buf,o={x:k.hw>k.hd,flip:k.flip};const lift=()=>{f
   buf={};carShape('burnt',k.x,k.z,o.x,o.flip);const dead=lift();buf=keep;cars.push({...k,y:Y,ok,dead});}
 
 /* 2) market, arka kapı, balkonlu dar sokak, sola dönüş */
-function makeStreet2(){room(-6,6,-18,4,3.6,'n');wl('wwall',-6,-18,-.9,-18,0,3.6);wl('wwall',.9,-18,6,-18,0,3.6);wl('wwall',-.9,-18,.9,-18,2.6,3.6);
-  card('sign1',[-.8,2.7,-17.95],[.8,2.7,-17.95],[.8,3.5,-17.95],[-.8,3.5,-17.95]);shelves([-4.6,-2.5,2.5,4.6],-18,0);ceilLamps(0,-18,4,3.6);ceilLamps(-3.5,-18,4,3.6);ceilLamps(3.5,-18,4,3.6);
-  for(const x of [-1,1])box('steel',x*.9-.08,x*.9+.08,0,2.6,-18.1,-17.9);
+function makeStreet2(){marketInside(0,4);wl('wwall',6,4,-6,4,0,3.6);
   city([[-2,2,-38,-18],[-20,2,-38,-34]],[[0,1,-18,-2,2]]);
   const balcony=(x0,x1,z0,z1,y,rail)=>{box('steel',x0,x1,y,y+.08,z0,z1);const [a,b,c,d]=rail;box('steel',a,b,y+.9,y+.96,c,d);box('steel',a,b,y+.45,y+.49,c,d);};
   for(let z=-22,n=0;z>-33;z-=3.6,n++)for(const y of [2.7,5.2]){const s=n%2?1:-1;balcony(Math.min(s*2,s*1.35),Math.max(s*2,s*1.35),z-.9,z+.9,y,[Math.min(s*1.35,s*1.4),Math.max(s*1.35,s*1.4),z-.9,z+.9]);}
@@ -521,18 +524,14 @@ function makeStreet2(){room(-6,6,-18,4,3.6,'n');wl('wwall',-6,-18,-.9,-18,0,3.6)
   torches.push([0,2.6,-20],[0,2.8,-35.5],[-6,2.8,-36]);streetSign('sign12',.9,-37.4,0);door=null;}
 
 /* 3) geniş cadde, düz; sonu kapalı, kıyafet mağazasına giriş */
-function makeStreet3(){city([[-7,7,-53,3]],[[-1,0,-7,-49,-43]]);
+function makeStreet3(){city([[-7,7,-53,3],[-20,7,-53,-39]],[[0,-1,-53,-16,-4]]);
   for(let z=0;z>-42;z-=4)card('yellow',[-.08,.012,z],[.08,.012,z],[.08,.012,z-2],[-.08,.012,z-2]);
   for(let z=-5,i=0;z>-42;z-=9,i++)streetLamp(i%2?-5.4:5.4,z,i%2?-1:1);
   car(-4,-9,0,{boom:true});car(4.2,-14,2,{boom:true});car(-4.3,-22,3);car(3.9,-27,1,{flip:true});car(-3.9,-34,2,{boom:true});busShape(5,-30,8);car(4.4,-44,0,{boom:true});
-  blockX(-7,7,-50.5);shopFront(-7,-46,3,3,'sign13');streetSign('sign14',4.5,-43,0);
-  room(-14,-7,-49,-43,3.6,'e');for(const z of [-48,-44]){mannequin(-9,z,'car0');mannequin(-12,z,'car1');}
-  torches.push([-10,3,-46],[-12.5,3,-46]);card('lamp',[-11,3.57,-45.6],[-9,3.57,-45.6],[-9,3.57,-46.4],[-11,3.57,-46.4]);card('sign1',[-13.95,2.4,-45.2],[-13.95,2.4,-46.8],[-13.95,3.2,-46.8],[-13.95,3.2,-45.2]);door=null;}
+  blockX(-3,7,-50.5);blockZ(-18,-53,-39);shopFront(-10,-53,0,6,'sign13');streetSign('sign14',4,-42,0);clothesInside(-10,-53);door=null;}
 
 /* 4) mağaza, arka kapı, düz yol, hastanenin araç giriş bariyeri */
-function makeStreet4(){room(-6,6,-16,4,3.6,'n');wl('wwall',-6,-16,-1.1,-16,0,3.6);wl('wwall',1.1,-16,6,-16,0,3.6);wl('wwall',-1.1,-16,1.1,-16,2.6,3.6);
-  card('sign1',[-.8,2.7,-15.95],[.8,2.7,-15.95],[.8,3.5,-15.95],[-.8,3.5,-15.95]);racks([-4.4,-2.6,2.6,4.4],-16,-1);for(const x of [-5.3,5.3])for(const z of [-3,-9,-13])mannequin(x,z,'car'+(z&3));
-  ceilLamps(0,-16,4,3.6);ceilLamps(-3.5,-16,4,3.6);ceilLamps(3.5,-16,4,3.6);
+function makeStreet4(){clothesInside(0,4);wl('wwall',6,4,-6,4,0,3.6);
   city([[-7,7,-62,-16]],[[0,1,-16,-7,7],[0,-1,-62,-7,7]]);wl('brick',-7,-16,-6,-16,0,8,3);wl('brick',6,-16,7,-16,0,8,3);
   for(let z=-18;z>-48;z-=4)card('yellow',[-.08,.012,z],[.08,.012,z],[.08,.012,z-2],[-.08,.012,z-2]);
   for(let z=-22,i=0;z>-52;z-=8,i++)streetLamp(i%2?-5.4:5.4,z,i%2?-1:1);
@@ -541,22 +540,21 @@ function makeStreet4(){room(-6,6,-16,4,3.6,'n');wl('wwall',-6,-16,-1.1,-16,0,3.6
   const B=-49;for(const s of [-1,1]){box('conc',Math.min(s*3.2,s*7),Math.max(s*3.2,s*7),0,.9,B-.3,B+.3);box('steel',s*3-.15,s*3+.15,0,1.3,B-.15,B+.15);}
   box('car2',3.6,5.4,.9,2.5,B-1,B+1);card('windowlit',[3.9,1.3,B+1.02],[5.1,1.3,B+1.02],[5.1,2.2,B+1.02],[3.9,2.2,B+1.02]);
   card('barrier',[-3,1.1,B],[-1.2,3.6,B],[-1.45,3.8,B],[-3.2,1.3,B]);card('redlamp',[-3.1,1.35,B+.17],[-2.9,1.35,B+.17],[-2.9,1.55,B+.17],[-3.1,1.55,B+.17]);streetSign('sign7',-4.6,-46,0);torches.push([0,3,B+1]);
-  /* hastane */
-  const Z=-62;wl('conc',-7,Z,-1.4,Z,0,12,3);wl('conc',1.4,Z,7,Z,0,12,3);wl('conc',-1.4,Z,1.4,Z,2.7,12,3);
-  for(let y=3.4;y<11;y+=2)for(let x=-6.5;x<6;x+=1.6)card(hash(x*3,y)>.35?'windowlit':'glass',[x,y,Z+.05],[x+1,y,Z+.05],[x+1,y+1.2,Z+.05],[x,y+1.2,Z+.05]);
+  hospital(-62,7);door=null;}
+function hospital(Z,W){wl('conc',-W,Z,-1.4,Z,0,12,3);wl('conc',1.4,Z,W,Z,0,12,3);wl('conc',-1.4,Z,1.4,Z,2.7,12,3);
+  for(let y=3.4;y<11;y+=2)for(let x=-W+.5;x<W-1;x+=1.6)card(hash(x*3,y)>.35?'windowlit':'glass',[x,y,Z+.05],[x+1,y,Z+.05],[x+1,y+1.2,Z+.05],[x,y+1.2,Z+.05]);
   card('sign7',[-2.2,2.8,Z+.9],[2.2,2.8,Z+.9],[2.2,4.6,Z+.9],[-2.2,4.6,Z+.9]);card('windowlit',[-1.4,0,Z-.3],[1.4,0,Z-.3],[1.4,2.7,Z-.3],[-1.4,2.7,Z-.3]);
-  for(const x of [-1.5,1.5])box('steel',x-.1,x+.1,0,2.7,Z-.1,Z+.9);torches.push([-3,3,Z+4],[3,3,Z+4],[0,2.4,Z+1.5]);door=null;}
+  for(const x of [-1.5,1.5])box('steel',x-.1,x+.1,0,2.7,Z-.1,Z+.9);torches.push([-3,3,Z+4],[3,3,Z+4],[0,2.4,Z+1.5]);}
+function ambulance(x,z){box('car2',x-1.1,x+1.1,.5,2.4,z-2.2,z+1);box('car2',x-1,x+1,.5,1.7,z+1,z+2.2);card('glass',[x-.85,1.15,z+2.22],[x+.85,1.15,z+2.22],[x+.85,1.65,z+2.22],[x-.85,1.65,z+2.22]);
+  const X=x>0?x-1.12:x+1.12,s=x>0?-1:1;card('redlamp',[X,1.2,z+s],[X,1.2,z-s],[X,1.45,z-s],[X,1.45,z+s]);box('redlamp',x-.5,x+.5,2.4,2.55,z+.6,z+.9);
+  for(const a of [-1.05,.85])for(const b of [-1.6,1.1])box('tire',x+a,x+a+.2,0,.65,z+b,z+b+.65);torches.push([x,2.8,z+1]);}
 
-/* 5) hastane lobisi: final */
-function makeHospital(){const H=5.5;room(-7,7,-36,4,H);
-  for(let z=-4;z>-30;z-=7)for(const x of [-4.6,4.6]){box('conc',x-.3,x+.3,0,H,z-.3,z+.3);}
-  for(let z=-2;z>-28;z-=5.5)for(const x of [-6.2,6.2]){box('steel',x-.6,x+.6,.5,.6,z-1,z+1);box('wdoor',x-.55,x+.55,.6,.75,z-.95,z+.95);box('car0',x-.4,x+.4,.76,.78,z-.4,z+.2);
-    for(const a of [-.5,.5])for(const b of [-.9,.9])box('steel',x+a-.03,x+a+.03,0,.5,z+b-.03,z+b+.03);}
-  box('car1',-3,3,0,1.05,-34,-33);box('conc',-3.15,3.15,1.05,1.12,-34.15,-32.85);
-  card('sign7',[-2.2,2.4,-35.9],[2.2,2.4,-35.9],[2.2,4.4,-35.9],[-2.2,4.4,-35.9]);card('sign14',[-6.9,2,-7],[-6.9,2,-9.4],[-6.9,3.2,-9.4],[-6.9,3.2,-7]);
-  for(const x of [-3.5,0,3.5])ceilLamps(x,-36,4,H);
-  for(let i=0;i<40;i++){const x=(hash(i,2)-.5)*11,z=-hash(i,5)*32,w=.04+hash(i,7)*.11;up(i%3?'glass':'car0',x-w,x+w,z-w*.7,z+w*.7,.012+i*.0002);}
-  door=null;}
+/* 5) hastanenin önü: otopark, ambulanslar, tek büyük patron. İçeri girilmeden oyun biter */
+function makeHospital(){city([[-11,11,-32,4]],[[0,-1,-32,-11,11]]);hospital(-32,11);
+  for(let z=0;z>-28;z-=4)card('yellow',[-.08,.012,z],[.08,.012,z],[.08,.012,z-2],[-.08,.012,z-2]);
+  ambulance(-5.5,-12);ambulance(5.8,-20);car(6,-6,1,{boom:true});car(-6,-22,3,{boom:true});car(-7.5,-3,0);car(7.5,-13,2,{flip:true});
+  for(const [x,z,k] of [[-8.5,-8,-1],[8.5,-8,1],[-8.5,-24,-1],[8.5,-24,1]])streetLamp(x,z,k);
+  for(const x of [-4,4])box('conc',x-1.6,x+1.6,0,.6,-26.3,-25.7);fires.push([-6,1.6,-22],[6,1.6,-6]);door=null;}
 
 /* ---------- gölgelendirici ---------- */
 const VS=`attribute vec3 p,n,t;attribute vec2 uv;uniform mat4 VP;varying vec3 P,N,T;varying vec2 U;void main(){P=p;N=n;T=t;U=uv;gl_Position=VP*vec4(p,1.);}`;
@@ -676,7 +674,7 @@ function fire(){lock=null;if(shootShot())return;const list=visibleZ(),a=aimAt(li
   else hit(t,Math.round(w.dmg*(head?2.5:1)),head);
   if(w.mag&&ammo[k]<=0)reload();}
 function end(won){S.over=true;S.won=won;lock=null;$('hud').hidden=true;
-  $('overH').textContent=won?'BÖLÜM TAMAM':'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`${CHAPTERS[chapter()]} ${gate%PART+1}'den devam et`;if(won)save(SAVE,null);$('overT').textContent=`Zombi: ${S.kills}/${S.total}\nKafadan vuruş: ${S.heads}\nSkor: ${S.score}${won?'\nBütün patronları yendin!':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
+  $('overH').textContent=won?'BÖLÜM TAMAM':'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`${CHAPTERS[chapter()]} ${gate%PART+1}'den devam et`;if(won)save(SAVE,null);$('overT').textContent=`Zombi: ${S.kills}/${S.total}\nKafadan vuruş: ${S.heads}\nSkor: ${S.score}${won?'\nPatronu yendin, hastaneye ulaştın!':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
 function update(dt){const d=DIFF[prefs.diff];
   if(S.fade>0)S.fade-=dt*1.4;
   if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)S.banner='';}
@@ -686,7 +684,7 @@ function update(dt){const d=DIFF[prefs.diff];
   if(S.fight){S.spawnT-=dt;const alive=S.z.filter(z=>!z.dead).length;
       /* patronlar teker teker gelir: önceki ölmeden sıradaki çıkmaz */
       if(S.queue.length&&S.spawnT<=0&&alive<(S.queue[0]===3?1:12)){const n=Math.min(S.queue.length,3+Math.min(gate%PART,3));
-        for(let i=0;i<n;i++){if(i&&S.queue[0]===3)break;const t=S.queue.shift(),boss=t===3,bi=boss?S.bossN++:null,id=boss?1000+bi:S.id++;
+        for(let i=0;i<n;i++){if(i&&S.queue[0]===3)break;const t=S.queue.shift(),boss=t===3,bi=boss?BOSSES.length-1:null,id=boss?1000:S.id++;
           /* her 5 zombiden biri özel: tüküren, zıplayan, kolu uzayan (ilk dalgada yok) */
           const nth=boss?0:++S.nth,sp=!boss&&(gate||S.stop)&&nth%5===0?1+(nth/5-1)%3:0,
             hp=boss?BOSS_HP[bi]:sp?80:TYPES[t].hp;
@@ -694,7 +692,7 @@ function update(dt){const d=DIFF[prefs.diff];
           }
         S.spawnT=2.8/d.count;}
     if(!S.queue.length&&!S.z.some(z=>!z.dead)&&!S.items.length){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+5);lock=null;S.shots=[];}}
-  else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;st.z.slice(0,14).forEach((t,i)=>artOf({t,bi:0,id:S.id+i}).im);if(st.z.includes(3))BOSSES.forEach((_,i)=>artOf({t:3,bi:i}).im);}}
+  else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;st.z.slice(0,14).forEach((t,i)=>artOf({t,bi:0,id:S.id+i}).im);if(st.z.includes(3))artOf({t:3,bi:BOSSES.length-1}).im;}}
   else if(GATES[gate].look&&!S.looked&&S.s>=GATES[gate].look){S.s=GATES[gate].look;S.look+=dt;if(S.look>2.8)S.looked=true;} /* önce kapalı sola bak */
   else if(GATES[gate].open&&S.s>=END-.4){S.door+=dt*.7;S.fade=Math.min(1,S.door);
     if(S.door>=1){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+10);load3(gate+1);}else end(true);}}
