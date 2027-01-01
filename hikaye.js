@@ -25,8 +25,14 @@ for(const [A,B,last] of [[14,14],[13,16],[16,13],[14,17],[15,18,1]])GATES.push({
 for(const g of GATES.slice(10)){const {A,B}=g;g.legs=lineLegs(A,B,g.last);g.stops=lineStops(A,B);g.make=makeLine;}
 for(let i=0;i<4;i++)GATES.push({legs:[[0,24,0]],stops:[2.5,10,16],make:makeWagon});
 GATES.push({legs:[[0,8,0],[0,13,3.6],[0,18,0],[1,11,0]],stops:[2.5,22],make:makeExit,open:true,look:39,far:true});
+/* 5. bölüm: cadde. sp: zombilerin yanlara yayılması, out: gök görünür, rain: yağmur, drop: yukarıdan atlarlar */
+GATES.push({legs:[[0,8,0],[0,10,3.6],[0,22,0]],stops:[2.5,20,28],make:makeStationExit,out:true,rain:true},
+  {legs:[[0,44,0]],stops:[2.5,13,24,34],make:makeAvenue,open:true,out:true,rain:true,sp:2.6},
+  {legs:[[0,14,0],[1,11,0],[0,14,0]],stops:[2.5,14,25],make:makeAlley,open:true,out:true,rain:true,drop:true},
+  {legs:[[0,28,0]],stops:[2.5,9,17],make:makeMarket,sp:1.4},
+  {legs:[[0,30,0]],stops:[2.5,14],make:makeSquare,open:true,out:true,rain:true,sp:2.4});
 for(const g of GATES)if(g.stops)g.waves=g.stops.map(()=>[]);
-const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR','VAGON'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()>=2;
+const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR','VAGON','CADDE'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()>=2;
 /* büyük salon: koridorun bittiği yer, genişlik, derinlik, tavan */
 const HALL={from:7,half:7,depth:16,h:6};
 let LEGS=[],STOPS=[],gate=0;
@@ -161,6 +167,7 @@ function pad(x,z,y,open){const h=HALF,c=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]
   quad(tex('ceil'),[c[0][0],y+CEIL,c[0][1]],[c[1][0],y+CEIL,c[1][1]],[c[2][0],y+CEIL,c[2][1]],[c[3][0],y+CEIL,c[3][1]]);
   for(let d=0;d<4;d++)if(!open.includes(d))wall(c[d],c[(d+1)%4],y,y);}
 function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=0;torches.length=0;fires.length=0;
+  for(const k of cars)for(const m of [...k.ok,...k.dead])gl.deleteBuffer(m.b);cars.length=0;
   if(GATES[gate].make){GATES[gate].make();return upload();}
   if(GATES[gate].hall){buildHall();return upload();}
   legs.forEach((l,i)=>{const prev=legs[i-1],open=[LEGS[i][0]];if(prev)open.push((LEGS[i-1][0]+2)%4);
@@ -196,7 +203,8 @@ function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=
   const L=at(-.9),R=at(.9);door={L,R,y,dx:l.dx,dz:l.dz};
   for(const o of [-1.7,1.7]){const p=at(o*.7);const far=chapter()>0;torches.push([p[0]-l.dx*(far?.8:.25),y+(far?2.7:2.05),p[1]-l.dz*(far?.8:.25)]);}
   upload();}
-function upload(){meshes=Object.entries(buf).map(([m,v])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{m,b,n:v.length/11};});}
+function toMeshes(o){return Object.entries(o).map(([m,v])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{m,b,n:v.length/11};});}
+function upload(){meshes=toMeshes(buf);}
 let door=null,dyn=null;
 
 /* giriş koridoru ve tek kapılı büyük salon (ileri yönde) */
@@ -385,30 +393,149 @@ function makeExit(){const Y=3.6,T=Y+4.6,C=Y+3.2;
   lampZ(-2.8,-40.5,Y+2.4,1);signX('sign6',-4.6,-39,Y+1.6,1);
   door=null;}
 
+/* ---------- 5. bölüm: cadde (istasyon çıkışı, ana cadde, ara sokak, market, meydan) ---------- */
+const SKY=[.04,.052,.095];
+const cars=[];
+function brickTex(u,v){const r=Math.floor(v*12),uu=u*6+(r%2?.5:0),fu=uu-Math.floor(uu),fv=v*12-r,gap=clamp((Math.min(Math.min(fu,1-fu)/6,Math.min(fv,1-fv)/12)-.004)/.006,0,1),
+  g=fbm(u,v,32),t=.65+hash(Math.floor(uu)%6+r*7,3)*.6+(g-.5)*.4;return[70+(132*t-70)*gap,66+(62*t-66)*gap,62+(48*t-62)*gap,gap*(.8+g*.4)];}
+function asphalt(u,v){const a=fbm(u,v,48),b=fbm(u,v,7),crack=Math.abs(fbm(u,v,9)-.5)<.006?.45:1,k=(.6+a*a*1.2+(b-.5)*.35)*crack;return[58*k,60*k,66*k,a*crack];}
+function streetMaterials(flat){const M=c=>({c,n:flat});
+  mat.asphalt=makeMaterial(asphalt,2);mat.brick=makeMaterial(brickTex,3);mat.pave=makeMaterial(tiles(4,4,[112,110,104],[50,48,46],false,.7),2);
+  mat.conc=makeMaterial(tiles(2,3,[118,120,124],[70,70,74],true,.9),2);
+  [[150,34,30],[36,66,120],[196,196,190],[190,150,30]].forEach((c,i)=>mat['car'+i]=M(flatColor(...c)));
+  mat.burnt=M(flatColor(26,22,20));mat.tire=M(flatColor(14,14,16));mat.glass=M(flatColor(24,34,48));mat.army=M(flatColor(70,82,48));
+  mat.windowlit=M(panel(64,64,g=>{g.fillStyle='#e9c170';g.fillRect(0,0,64,64);g.fillStyle='#4a3520';g.fillRect(30,0,4,64);g.fillRect(0,30,64,4);g.fillStyle='rgba(60,30,10,.6)';g.fillRect(4,34,22,30);}));
+  mat.sandbag=makeMaterial(tiles(5,8,[150,128,88],[64,52,34],true,.8),3.5);
+  mat.goods=M(panel(256,128,g=>{g.fillStyle='#2a2622';g.fillRect(0,0,256,128);for(let r=0;r<3;r++){g.fillStyle='#8c8f94';g.fillRect(0,38+r*43,256,5);
+    for(let x=3,i=0;x<250;i++){const w=10+hash(i,r)*16,h=16+hash(i,r+5)*20;if(hash(i,r+9)>.22){g.fillStyle=`hsl(${hash(i,r+2)*360},55%,${30+hash(i,r+3)*30}%)`;g.fillRect(x,38+r*43-h,w,h);g.fillStyle='#eee';g.fillRect(x+2,38+r*43-h*.6,w-4,5);}x+=w+3;}}}));
+  mat.sign7=M(sign('#0d5c63',g=>{g.font='900 46px system-ui';g.fillText('HASTANE',128,52);g.font='900 30px system-ui';g.fillText('ACİL ⬆',128,98);}));
+  mat.sign8=M(sign('#a8431a',g=>{g.font='900 52px system-ui';g.fillText('MARKET',128,64);}));
+  mat.sign9=M(sign('#3d4a26',g=>{g.font='900 34px system-ui';g.fillText('ASKERİ BÖLGE',128,48);g.fillText('GİRİLMEZ',128,92);}));}
+/* caddeye bakan bina cephesi: side -1 solda (x sabit), 1 sağda */
+function facade(x,side,z0,z1,h,seed){const s=side;
+  if(s<0)wl('brick',x,z0,x,z1,0,h,3);else wl('brick',x,z1,x,z0,0,h,3);
+  box('conc',x-.12,x+.12,h,h+.25,z1,z0);box('conc',x-.1,x+.1,3.1,3.3,z1,z0);
+  for(let y=1,f=0;y+1.3<h;y+=2.5,f++)for(let z=z0-.8,n=0;z-1.1>z1;z-=2.2,n++){const X=x-s*.03,lit=f>0&&hash(n+seed,f*3+1)>.8,a=s<0?z:z-1.1,b=s<0?z-1.1:z;
+    card(lit?'windowlit':'glass',[X,y,a],[X,y,b],[X,y+1.35,b],[X,y+1.35,a]);box('conc',x-.1,x+.1,y-.12,y,z-1.2,z+.1);}}
+function ground(m,x0,x1,z0,z1){up(m,x0,x1,z0,z1,0,3);}
+function streetLamp(x,z,s){box('steel',x-.07,x+.07,0,4.4,z-.07,z+.07);box('steel',Math.min(x,x-s*1.1),Math.max(x,x-s*1.1),4.3,4.42,z-.05,z+.05);
+  const X=x-s*1.1;dn('lamp',X-.22,X+.22,z-.16,z+.16,4.28);torches.push([X,3.9,z]);}
+/* araba: uzun kenarı z ya da x boyunca; flip ters dönmüş */
+function carShape(m,x,z,alongX,flip){const B=(mm,a0,a1,y0,y1,b0,b1)=>alongX?box(mm,x+b0,x+b1,y0,y1,z+a0,z+a1):box(mm,x+a0,x+a1,y0,y1,z+b0,z+b1);
+  const Y=(a,b)=>flip?[1.55-b,1.55-a]:[a,b];
+  B(m,-.85,.85,...Y(.35,.95),-1.9,1.9);B(m,-.78,.78,...Y(1.42,1.52),-.9,.7);B('glass',-.76,.76,...Y(.95,1.42),-1,.85);
+  for(const a of [-.87,.63])for(const b of [-1.5,.9])B('tire',a,a+.24,...Y(0,.62),b,b+.6);
+  B('lamp',-.65,-.35,...Y(.65,.8),1.9,1.93);B('redlamp',.35,.65,...Y(.65,.8),-1.93,-1.9);}
+/* boom: vurulunca patlayan araba */
+function car(x,z,n,o){o=o||{};if(!o.boom){carShape('car'+n,x,z,o.x,o.flip);return;}
+  const keep=buf;buf={};carShape('car'+n,x,z,o.x,o.flip);box('redlamp',x-.12,x+.12,1.56,1.72,z-.12,z+.12);const ok=toMeshes(buf);
+  buf={};carShape('burnt',x,z,o.x,o.flip);const dead=toMeshes(buf);buf=keep;
+  const hw=o.x?1.9:.87,hd=o.x?.87:1.9;cars.push({x,z,hw,hd,hp:3,ok,dead});}
+function busShape(x,z,len){box('car3',x-1.25,x+1.25,.5,3,z-len,z);for(let w=z-.5;w-1.2>z-len;w-=1.6)for(const s of [-1,1]){const X=x+s*1.27,a=s>0?w:w-1.2,b=s>0?w-1.2:w;card('glass',[X,1.5,a],[X,1.5,b],[X,2.6,b],[X,2.6,a]);}
+  for(const zz of [z-1,z-len+1])for(const s of [-1,1])box('tire',x+s*1.05-.22,x+s*1.05+.22,0,.9,zz-.45,zz+.45);
+  fires.push([x,3,z-1.2],[x+.6,3,z-2.6],[x-.5,2.4,z-.1]);torches.push([x,3.2,z+.6]);}
+const streetEnd=()=>-(END+HALF);
+
+/* 1) istasyon çıkışı: karanlık koridor, merdiven, gece sokağı */
+function makeStationExit(){const Y=3.6,end=streetEnd();
+  area(-1.5,1.5,-18,2);up('mfloor',-1.5,1.5,-8,2,0);dn('mceil',-1.5,1.5,-8,2,3);wl('mwall',-1.5,2,-1.5,-8,0,3);wl('mwall',1.5,-8,1.5,2,0,3);wl('pit',1.5,2,-1.5,2,0,3);
+  for(const z of [0,-5]){lampX(-1.5,z,2.4,1);lampX(1.5,z-2.5,2.4,-1);}
+  stairsZ(-1.5,1.5,-8,-18,0,Y,'mrib');wl('mwall',-1.5,-8,-1.5,-18,0,Y+1.1);wl('mwall',1.5,-18,1.5,-8,0,Y+1.1);dn('mceil',-1.5,1.5,-11,-8,3);
+  signX('sign1',-1.5,-7,1.8,1);
+  area(-5,5,end,-18);up('asphalt',-5,5,end,-18,Y,3);
+  const up0=buf;buf={};
+  facade(-5,-1,-18,end,8,1);facade(5,1,-18,end,9.5,7);wl('brick',-5,-18,-1.5,-18,0,1.1,3);wl('brick',1.5,-18,5,-18,0,1.1,3);
+  streetLamp(3.8,-21,1);streetLamp(-3.8,-31,-1);car(-3.4,-25,1);car(3.3,-33,0,{flip:true});car(0,end+1.6,2,{x:true});
+  wl('brick',-5,end,5,end,0,7,3);card('sign1',[-1.2,2.6,end+.05],[1.2,2.6,end+.05],[1.2,3.8,end+.05],[-1.2,3.8,end+.05]);
+  /* sokak parçaları merdivenin tepesine kaldırılır */
+  for(const k in buf){const v=buf[k];for(let i=1;i<v.length;i+=11)v[i]+=Y;(up0[k]||(up0[k]=[])).push(...v);}buf=up0;
+  torches.forEach(t=>{if(t[2]<-18)t[1]+=Y;});fires.forEach(t=>{if(t[2]<-18)t[1]+=Y;});door=null;}
+
+/* 2) ana cadde */
+function makeAvenue(){const end=streetEnd();area(-7,7,end,3);ground('asphalt',-5,5,end-12,3);ground('pave',-7,-5,end-12,3);ground('pave',5,7,end-12,3);
+  for(let z=0;z>end;z-=4)card('yellow',[-.08,.012,z],[.08,.012,z],[.08,.012,z-2],[-.08,.012,z-2]);
+  for(let z=3,i=0;z>end-10;z-=11,i++){facade(-7,-1,z,z-11,7+hash(i,1)*5,i);facade(7,1,z,z-11,7+hash(i,2)*5,i+9);}
+  wl('brick',-7,3,-7.01,3,0,1);wl('brick',7,3,-7,3,0,6,3);
+  for(let z=-5,i=0;z>end;z-=9,i++)streetLamp(i%2?-5.4:5.4,z,i%2?-1:1);
+  car(-3.3,-8,0,{boom:true});car(3.4,-12,2,{flip:true});car(3.2,-20,1,{boom:true});car(-3.5,-23,3);car(-2.9,-31,2,{boom:true});car(3.6,-34,0);car(-3.6,-41,1,{boom:true});car(3,-44,3,{boom:true});
+  busShape(4.3,-23.5,7);card('sign7',[-6.95,2.2,-14],[-6.95,2.2,-16.2],[-6.95,3.4,-16.2],[-6.95,3.4,-14]);
+  wl('brick',-7,end-10,7,end-10,0,9,3);door=null;}
+
+/* 3) ara sokak: dar, yüksek duvarlar, yangın merdivenleri */
+function makeAlley(){legs.forEach((l,i)=>{const H=8,h=HALF,rx=-l.dz,rz=l.dx,at=(u,o)=>[l.x+l.dx*u+rx*o,l.z+l.dz*u+rz*o],
+    W=(a,b)=>quad('brick',[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]],3),F=(u0,u1)=>{const a=at(u0,-h),b=at(u1,-h),c=at(u1,h),d=at(u0,h);
+      cells.push([Math.min(a[0],c[0])-.01,Math.max(a[0],c[0])+.01,Math.min(a[1],c[1])-.01,Math.max(a[1],c[1])+.01]);quad('asphalt',[d[0],0,d[1]],[c[0],0,c[1]],[b[0],0,b[1]],[a[0],0,a[1]],3);};
+    /* köşe */
+    F(-h,h);const open=[LEGS[i][0]];if(i)open.push((LEGS[i-1][0]+2)%4);
+    const p=[[l.x-h,l.z-h],[l.x+h,l.z-h],[l.x+h,l.z+h],[l.x-h,l.z+h]];for(let d=0;d<4;d++)if(!open.includes(d))W(p[d],p[(d+1)%4]);
+    const u1=i<legs.length-1?l.len-h:l.len+h;F(h,u1);W(at(h,-h),at(u1,-h));W(at(u1,h),at(h,h));
+    for(let u=3.2,n=0;u<l.len-2;u+=4,n++){const s=n%2?1:-1,box3=(m,u0,u2,o0,o1,y0,y1)=>{const a=at(u0,s*o0),b=at(u2,s*o1);box(m,Math.min(a[0],b[0]),Math.max(a[0],b[0]),y0,y1,Math.min(a[1],b[1]),Math.max(a[1],b[1]));};
+      for(const y of [2.7,5.1]){box3('steel',u-.9,u+.9,h-.55,h,y,y+.07);box3('steel',u-.9,u+.9,h-.57,h-.52,y+.9,y+.96);for(let q=-.9;q<=.9;q+=.45)box3('steel',u+q-.02,u+q+.02,h-.56,h-.53,y,y+.9);}
+      box3('army',u+1.2,u+2.3,h-.5,h,0,1.05);const w=at(u-.4,s*(h-.03));torches.push([w[0],2.4,w[1]]);box3('lamp',u-.55,u-.25,h-.06,h-.02,2.35,2.5);}});
+  const l=legs[legs.length-1],ex=l.x+l.dx*(l.len+HALF),ez=l.z+l.dz*(l.len+HALF),rx=-l.dz,rz=l.dx;
+  quad('brick',[ex-rx*HALF,0,ez-rz*HALF],[ex+rx*HALF,0,ez+rz*HALF],[ex+rx*HALF,8,ez+rz*HALF],[ex-rx*HALF,8,ez-rz*HALF],3);
+  card('sign8',[ex-rx*.9-l.dx*.05,2.3,ez-rz*.9-l.dz*.05],[ex+rx*.9-l.dx*.05,2.3,ez+rz*.9-l.dz*.05],[ex+rx*.9-l.dx*.05,3.2,ez+rz*.9-l.dz*.05],[ex-rx*.9-l.dx*.05,3.2,ez-rz*.9-l.dz*.05]);
+  door=null;}
+
+/* 4) market: kırık camdan girilir, raflar arasından arka kapıya */
+function makeMarket(){const end=streetEnd(),W=6,H=3.6;area(-W,W,end,4);
+  ground('asphalt',-W,W,0,4);up('mfloor',-W,W,end,0,0,1.6);dn('mceil',-W,W,end,0,H,1.6);
+  wl('wwall',-W,0,-W,end,0,H);wl('wwall',W,end,W,0,0,H);
+  /* kırık vitrin */
+  for(const s of [-1,1]){box('conc',Math.min(s*1.3,s*W),Math.max(s*1.3,s*W),0,.7,-.15,.15);for(let x=1.3;x<W;x+=1.55)box('steel',s*x-.05,s*x+.05,0,H,-.05,.05);
+    for(let i=0;i<5;i++){const x=s*(1.35+i*.9),hh=.3+hash(i,s+3)*.9;quad('glass',[x,H-hh,0],[x+s*.12,H,0],[x+s*.7,H,0],[x+s*.6,H-hh*.2,0]);quad('glass',[x,.7,0],[x+s*.7,.7,0],[x+s*.5,.75,0],[x+s*.2,.7+hh*.6,0]);}}
+  box('steel',-W,W,3,H,-.12,.12);card('sign8',[-1.4,2.75,.15],[1.4,2.75,.15],[1.4,3.85,.15],[-1.4,3.85,.15]);
+  for(let i=0;i<40;i++){const x=(hash(i,2)-.5)*4,z=1.5-hash(i,5)*4,s=.03+hash(i,7)*.07;up('glass',x-s,x+s,z-s,z+s,.015+i*.0002);}
+  /* raflar */
+  for(const x of [-2.3,2.3,-4.6,4.6])for(let z=-3;z-4>end+2;z-=5.2){box('steel',x-.35,x+.35,0,.12,z-4,z);box('steel',x-.35,x+.35,1.75,1.85,z-4,z);
+    for(const s of [-1,1]){const X=x+s*.36,a=s>0?z:z-4,b=s>0?z-4:z;card('goods',[X,.12,a],[X,.12,b],[X,1.75,b],[X,1.75,a]);}
+    card('goods',[x-.36,.12,z+.01],[x+.36,.12,z+.01],[x+.36,1.75,z+.01],[x-.36,1.75,z+.01]);}
+  for(let z=-3,n=0;z>end+1;z-=4,n++){for(const x of [0,-3.5,3.5]){card('lamp',[x-.15,H-.02,z+.8],[x+.15,H-.02,z+.8],[x+.15,H-.02,z-.8],[x-.15,H-.02,z-.8]);}torches.push([0,H-.5,z]);}
+  wl('wwall',-W,end,-.9,end,0,H);wl('wwall',.9,end,W,end,0,H);wl('wwall',-.9,end,.9,end,2.6,H);
+  card('sign1',[-.8,2.7,end+.05],[.8,2.7,end+.05],[.8,3.5,end+.05],[-.8,3.5,end+.05]);
+  door={L:[-.9,end],R:[.9,end],y:0,dx:0,dz:-1};}
+
+/* 5) meydan: askeri barikat, büyük patron, karşıda hastane */
+function makeSquare(){const end=streetEnd(),W=11;area(-W,W,end,3);ground('pave',-W,W,end-20,3);ground('asphalt',-3,3,end-20,3);up('asphalt',-3,3,end-20,3,.008,3);
+  for(let z=3,i=0;z>end-12;z-=12,i++){facade(-W,-1,z,z-12,8+hash(i,4)*5,i+3);facade(W,1,z,z-12,8+hash(i,6)*5,i+5);}
+  wl('brick',W,3,-W,3,0,7,3);
+  const bags=(x0,x1,z)=>{box('sandbag',x0,x1,0,.45,z-.3,z+.3);box('sandbag',x0+.25,x1-.25,.45,.85,z-.25,z+.25);};
+  bags(-8,-3,-7);bags(3,8,-9);bags(-9,-4,-18);bags(4.5,9,-20);bags(-7,-2.6,end-3);bags(2.6,7,end-3);
+  for(const [x,z] of [[-6,-13],[6.5,-15]]){box('army',x-1.3,x+1.3,.6,1.9,z-2,z+1);box('army',x-1.2,x+1.2,.6,2.5,z+1,z+2.4);card('glass',[x-1,1.6,z+2.42],[x+1,1.6,z+2.42],[x+1,2.3,z+2.42],[x-1,2.3,z+2.42]);
+    for(const s of [-1,1])for(const zz of [z-1.3,z+1.6])box('tire',x+s*1.15-.25,x+s*1.15+.25,0,.9,zz-.45,zz+.45);}
+  car(-4,-24,1,{boom:true,x:true});car(4.2,-25,0,{boom:true,x:true});
+  for(const [x,z] of [[-5,-4],[5,-4],[-6,-22],[6,-22]])streetLamp(x,z,x<0?-1:1);
+  card('sign9',[-6,1,-6.65],[-3.8,1,-6.65],[-3.8,2.1,-6.65],[-6,2.1,-6.65]);
+  /* hastane: uzakta ışıklı bina */
+  const Z=end-9;wl('conc',-9,Z,9,Z,0,12,3);
+  for(let y=1;y<10;y+=2)for(let x=-8;x<8;x+=1.6)if(Math.abs(x+.5)>1.8||y>4)card(hash(x*3,y)>.35?'windowlit':'glass',[x,y,Z+.05],[x+1,y,Z+.05],[x+1,y+1.2,Z+.05],[x,y+1.2,Z+.05]);
+  card('sign7',[-2.4,2,Z+2],[2.4,2,Z+2],[2.4,4.4,Z+2],[-2.4,4.4,Z+2]);box('steel',-2.5,-2.35,0,2,Z+1.9,Z+2);box('steel',2.35,2.5,0,2,Z+1.9,Z+2);
+  torches.push([-3,3,Z+4],[3,3,Z+4]);door=null;}
+
 /* ---------- gölgelendirici ---------- */
 const VS=`attribute vec3 p,n,t;attribute vec2 uv;uniform mat4 VP;varying vec3 P,N,T;varying vec2 U;void main(){P=p;N=n;T=t;U=uv;gl_Position=VP*vec4(p,1.);}`;
-const FS=`precision highp float;varying vec3 P,N,T;varying vec2 U;uniform sampler2D C,M;uniform vec3 eye,L[8],LC,AMB;uniform float emit,F[8],glow,flashA,white,alpha,muzzle;
+const FS=`precision highp float;varying vec3 P,N,T;varying vec2 U;uniform sampler2D C,M;uniform vec3 eye,L[8],LC,AMB,FOG;uniform float dens;uniform float emit,F[8],glow,flashA,white,alpha,muzzle;
 void main(){vec4 c=texture2D(C,U);
  if(glow>.5){vec2 q=U-.5;q.x*=1.6+.3*sin(U.y*9.+F[0]*20.);float d=length(q),a=smoothstep(.5,0.,d);gl_FragColor=vec4(vec3(1.,.5+a*.4,.12+a*a*.6)*a*1.5,a);return;}
  if(c.a<.5)discard;
  vec3 n=normalize(N),t=normalize(T),b=cross(n,t),m=texture2D(M,U).xyz*2.-1.;vec3 nn=normalize(t*m.x-b*m.y+n*m.z);
- if(emit>.5){float q=length(eye-P);gl_FragColor=vec4(mix(vec3(.008,.01,.016),c.rgb,clamp(exp(-(q-6.)*.05),0.,1.)),alpha);return;}
+ if(emit>.5){float q=length(eye-P);gl_FragColor=vec4(mix(FOG,c.rgb,clamp(exp(-(q-6.)*dens*.6),0.,1.)),alpha);return;}
  vec3 lit=AMB;
  for(int i=0;i<8;i++){vec3 d=L[i]-P;float r=length(d);lit+=LC*F[i]*max(dot(nn,d/r),0.)*2.2/(1.+.22*r+.28*r*r);}
  vec3 e=eye-P;float r=length(e);lit+=(vec3(.55,.58,.66)+vec3(1.3,.9,.4)*muzzle*.35)*max(dot(nn,e/r),0.)*1.5/(1.+.12*r+.09*r*r);
  vec3 col=c.rgb*lit;col=mix(col,vec3(1.,.35,.3),white*.22);col=col/(1.+col*.35)*1.3;
- col=mix(vec3(.008,.01,.016),col,clamp(exp(-(r-4.)*.085),0.,1.));gl_FragColor=vec4(col,alpha);}`;
+ col=mix(FOG,col,clamp(exp(-(r-4.)*dens),0.,1.));gl_FragColor=vec4(col,alpha);}`;
 function init(){if(gl)return true;gl=glc.getContext('webgl',{antialias:true,alpha:false});if(!gl)return false;
   const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;};
   prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));gl=null;return false;}
   gl.useProgram(prog);for(const a of ['p','n','t','uv']){loc[a]=gl.getAttribLocation(prog,a);gl.enableVertexAttribArray(loc[a]);}
-  for(const u of ['VP','C','M','eye','L','F','LC','AMB','emit','glow','white','alpha','muzzle'])loc[u]=gl.getUniformLocation(prog,u);
+  for(const u of ['VP','C','M','eye','L','F','LC','AMB','FOG','dens','emit','glow','white','alpha','muzzle'])loc[u]=gl.getUniformLocation(prog,u);
   gl.uniform1i(loc.C,0);gl.uniform1i(loc.M,1);
   mat.wall=makeMaterial(blocks(6,4,[112,106,96],[38,34,30]),3.2);mat.floor=makeMaterial(blocks(4,3,[88,82,74],[24,22,20]),3);
   mat.ceil=makeMaterial(blocks(8,6,[82,78,74],[30,28,26]),2.5);mat.rib=makeMaterial(blocks(5,2,[138,128,112],[40,36,30]),3);mat.door=makeMaterial(wood,3);
   const flat=canvasOf(2,new Uint8ClampedArray([128,128,255,255,128,128,255,255,128,128,255,255,128,128,255,255]));mat.flat=texture(flat);
-  metroMaterials(mat.flat);railMaterials(mat.flat);dyn=gl.createBuffer();return true;}
+  metroMaterials(mat.flat);railMaterials(mat.flat);streetMaterials(mat.flat);dyn=gl.createBuffer();return true;}
 function sprite(a){let t=sprites.get(a);if(t)return t;if(!a.im.complete||!a.im.naturalWidth)return null;const k=document.createElement('canvas');k.width=2048;k.height=1024;k.getContext('2d').drawImage(a.im,0,0,2048,1024);t=texture(k,{clamp:true});sprites.set(a,t);return t;}
 function draw(buffer,count,col,nor){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(loc.t,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(loc.uv,2,gl.FLOAT,false,44,36);
@@ -445,7 +572,7 @@ function screenOf(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.1)r
   return[(1+(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w)/2*innerWidth,(1-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)/2*innerHeight];}
 const sizeOf=z=>{const a=artOf(z);return z.t===3?a.tall||3:1.78*Math.min(1.45,TYPES[z.t].size)*(a.size||1);};
 /* zombinin ekrandaki yeri; duvar arkasındaysa null */
-function place(z){const a=artOf(z),h=sizeOf(z),base=point(z.s,z.off),feet=screenOf(base),top=screenOf([base[0],base[1]+h,base[2]]);if(!feet||!top)return null;
+function place(z){const a=artOf(z),h=sizeOf(z),base=point(z.s,z.off);base[1]+=z.dy||0;const feet=screenOf(base),top=screenOf([base[0],base[1]+h,base[2]]);if(!feet||!top)return null;
   const px=feet[1]-top[1];if(px<=0)return null;const wd=px*a.k*a.ar,x=feet[0];
   const [hx,up]=a.head[frameOf(z,a,z.s-S.s<(z.boss?3:2))],head={x:x+(hx-.5)*wd,y:feet[1]-px*up,r:px*a.hr},body=x+(a.bx-.5)*wd;
   if(!canSee(eye,[base[0],base[1],base[2]])||x<-wd*.3||x>innerWidth+wd*.3)return null;return{x,feet:feet[1],h:px,w:wd,a,head,body};}
@@ -453,7 +580,18 @@ const visibleZ=()=>S.z.filter(z=>!z.dead).map(z=>({z,p:place(z),d:z.s-S.s})).fil
 function hit(o,dmg,head){const z=o.z,x=head?o.p.head.x:o.p.body,y=head?o.p.head.y:o.p.feet-o.p.h*.55;
   z.hp-=dmg;z.flash=.12;blood(x,y,head?14:7);floats.push({x:x+rand(-12,12),y:y-10,s:(head?'KAFA! ':'')+dmg,c:head?'#ffd21f':'#fff',t:.6});head?SND.head():SND.hit();
   if(z.hp<=0){z.dead=.001;S.kills++;S.score+=TYPES[z.t].pts;}else if(!z.boss&&z.s-S.s<10)z.s+=z.t>=2?.02:.09;}
-function fire(){lock=null;const list=visibleZ(),a=aimAt(list);if(!a)return;const t=a.o;lock={id:t.z.id,head:a.head};
+/* nişanın üstündeki patlayabilir araba */
+function aimCar(){let best=null,bd=18;for(const k of cars){if(k.hp<=0)continue;const d=Math.hypot(k.x-eye[0],k.z-eye[2]);if(d>=bd||k.z>eye[2]-1)continue;
+    const P=[];for(const x of [-k.hw,k.hw])for(const y of [0,1.6])for(const z of [-k.hd,k.hd]){const q=screenOf([k.x+x,y,k.z+z]);if(q)P.push(q);}
+    if(P.length<8)continue;const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);if(aim.x>=Math.min(...X)&&aim.x<=Math.max(...X)&&aim.y>=Math.min(...Y)&&aim.y<=Math.max(...Y)){best=k;bd=d;}}return best;}
+function explode(k){k.hp=0;shake=1;S.boom=.6;SND.pompali();SND.stage();fires.push([k.x,1.1,k.z],[k.x-.5,.7,k.z+.6],[k.x+.5,.8,k.z-.5]);torches.push([k.x,1.8,k.z]);
+  const q=screenOf([k.x,1,k.z]);if(q)for(let i=0;i<50;i++)parts.push({x:q[0],y:q[1],vx:rand(-320,320),vy:rand(-560,90),r:rand(2,7),c:['#ffb02e','#ff5a1f','#ffe27a','#555'][i%4],t:rand(.4,1)});
+  for(const z of S.z){if(z.dead)continue;const p=point(z.s,z.off);if(Math.hypot(p[0]-k.x,p[2]-k.z)>6)continue;z.hp-=500;z.flash=.2;if(z.hp<=0){z.dead=.001;S.kills++;S.score+=TYPES[z.t].pts;}}}
+function shootCar(k){lock={car:k};const w=WEAPONS[prefs.weapon];if(w.melee||cool>0||reloadT>0)return;
+  if(ammo[prefs.weapon]<=0){SND.empty();reload();return;}ammo[prefs.weapon]--;cool=w.cd;SND[prefs.weapon]();recoil=.6;flash=.07;SND.hit();
+  for(let i=0;i<8;i++)parts.push({x:aim.x,y:aim.y,vx:rand(-140,140),vy:rand(-220,40),r:rand(1.5,3),c:'#ffd27a',t:.35});
+  k.hp-=prefs.weapon==='pompali'?2:1;if(k.hp<=0)explode(k);if(ammo[prefs.weapon]<=0)reload();}
+function fire(){lock=null;const list=visibleZ(),a=aimAt(list);if(!a){const k=aimCar();if(k)shootCar(k);return;}const t=a.o;lock={id:t.z.id,head:a.head};
   const k=prefs.weapon,w=WEAPONS[k];if(w.melee&&t.d>w.melee||cool>0||reloadT>0)return;
   if(w.mag){if(ammo[k]<=0){SND.empty();reload();return;}ammo[k]--;}
   cool=w.cd;SND[k]();if(w.melee)swing=1;else{recoil=k==='pompali'?1:k==='tufek'?.35:.6;flash=.07;}
@@ -473,7 +611,7 @@ function update(dt){const d=DIFF[prefs.diff];
       /* patron, kalabalığın çoğu temizlenince tek başına gelir */
       if(S.queue.length&&S.spawnT<=0&&alive<(S.queue[0]===3?3:12)){const n=Math.min(S.queue.length,3+Math.min(gate%PART,3));
         for(let i=0;i<n;i++){if(i&&S.queue[0]===3)break;const t=S.queue.shift(),boss=t===3,hp=boss?Math.round(BOSS_HP[gate%PART]*(isRail()?2:isMetro()?1.5:1)):TYPES[t].hp,id=boss?1000+gate:S.id++;
-          S.z.push({id,t,boss,bi:boss?gate%PART:null,s:Math.min(END+.6,S.s+(boss?(GATES[gate].hall?11:9):rand(6,7.2)+(i%3)*.9)),base:boss?0:LANES[i%5]+rand(-.12,.12),off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:.7,flash:0});
+          S.z.push({id,t,boss,bi:boss?gate%PART:null,s:Math.min(END+.6,S.s+(boss?(GATES[gate].hall?11:9):rand(6,7.2)+(i%3)*.9)),base:boss?0:(LANES[i%5]+rand(-.12,.12))*(GATES[gate].sp||1),dy:!boss&&GATES[gate].drop&&i%2?rand(2.8,4):0,off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:.7,flash:0});
           }
         S.spawnT=2.8/d.count;}
     if(!S.queue.length&&!S.z.some(z=>!z.dead)){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+25);lock=null;}}
@@ -486,19 +624,25 @@ function update(dt){const d=DIFF[prefs.diff];
   else{S.s+=dt*1.4;if(S.s>END+1.2){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+30);load3(gate+1);}else end(true);}}
   let biting=0;
   for(const z of S.z){z.flash=Math.max(0,z.flash-dt);if(z.dead){z.dead+=dt;continue;}const T=TYPES[z.t];z.ph+=dt*(2+T.speed*3);
+    if(z.dy>0){z.dy=Math.max(0,z.dy-dt*(1.5+(4-z.dy)*3));continue;}
     const dist=z.s-S.s,reach=z.boss?(GATES[gate].hall?2.7:1.8):1.25+(z.id%3)*.25;z.off=z.base*clamp((dist-1.3)/3.5,.6,1);z.near=dist<2.2;
     if(dist>reach)z.s=Math.max(S.s+reach,z.s-T.speed*d.speed*(z.boss?1:1.15)*dt);
     else if(biting++<3){z.atk-=dt;if(z.atk<=0){z.atk=1.3;S.hp=Math.max(0,S.hp-Math.round((z.t===3?22:z.t===2?15:8)*d.dmg));hurtA=1;shake=.6;SND.hurt();try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}}}}
   zombieVoices(S.z,dt);
   S.z=S.z.filter(z=>z.dead<1.4);if(S.hp<=0&&!S.over)end(false);}
-function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+/* istasyon çıkışının merdiven altı kapalı: orada yağmur ve sokak ışığı yok */
+const indoor=()=>GATES[gate].make===makeStationExit&&eye[2]>-15;
+function render3(t){const out=GATES[gate].out,sky=out?SKY:[.008,.01,.016];gl.viewport(0,0,W2,H2);gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   const near=torches.map((p,i)=>({p,i,d:(p[0]-eye[0])**2+(p[2]-eye[2])**2})).sort((a,b)=>a.d-b.d).slice(0,8),L=new Float32Array(24),F=new Float32Array(8);
   const metro=isMetro(),rails=isRail();
   /* metroda lambalar beyaz; arada biri titrer */
   near.forEach((o,k)=>{L.set(o.p,k*3);F[k]=(GATES[gate].hall?1.7:1)*(metro?(o.i%5===3&&Math.sin(t/45)*Math.sin(t/130)>.3?.35:1):.85+.1*Math.sin(t/90+o.i*7)+.08*Math.sin(t/37+o.i*3));});
   gl.uniform3fv(loc.LC,metro?[.8,.9,1]:rails?[1,.86,.66]:[1,.66,.4]);gl.uniform3fv(loc.AMB,metro?[.2,.22,.25]:rails?(gate>=15?[.19,.2,.23]:[.13,.13,.15]):[.075,.085,.12]);gl.uniform1f(loc.emit,0);
+  if(out){gl.uniform3fv(loc.LC,[1,.8,.52]);gl.uniform3fv(loc.AMB,[.26,.3,.42]);F.forEach((v,k)=>F[k]=indoor()?.5:near[k]&&near[k].i%3===1&&Math.sin(t/60+near[k].i)*Math.sin(t/170)>.25?.15:1.25);if(indoor())gl.uniform3fv(loc.AMB,[.13,.14,.17]);}
+  gl.uniform3fv(loc.FOG,sky);gl.uniform1f(loc.dens,out?.045:.085);
   gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.L,L);gl.uniform1fv(loc.F,F);gl.uniform1f(loc.glow,0);gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.muzzle,Math.max(0,flash)*14);
   for(const m of meshes){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|window|sign|redlamp)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
+  for(const k of cars)for(const m of k.hp>0?k.ok:k.dead){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|redlamp)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
   gl.uniform1f(loc.emit,0);
   /* tünelin sonundaki büyük oda ve metro kapıları demirden */
   const dm=gate>=15?mat.wdoor:chapter()||GATES[gate].hall?mat.iron:mat.door;
@@ -510,7 +654,7 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
   const cy=Math.cos(yawC),sy=Math.sin(yawC);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   for(const z of [...S.z].sort((a,b)=>b.s-a.s)){const a=artOf(z),tx=sprite(a);if(!tx)continue;
-    const k=Math.min(1,z.dead*2.2),h=sizeOf(z)*a.k,wd=h*a.ar,f=frameOf(z,a,z.s-S.s<(z.boss?3:2)),u=f%8/8,v=(f>>3)/2,p=point(z.s,z.off),sway=z.dead?0:Math.sin(z.ph)*.035,bob=z.dead?0:Math.abs(Math.sin(z.ph))*.035;
+    const k=Math.min(1,z.dead*2.2),h=sizeOf(z)*a.k,wd=h*a.ar,f=frameOf(z,a,z.s-S.s<(z.boss?3:2)),u=f%8/8,v=(f>>3)/2,q=point(z.s,z.off),p=[q[0],q[1]+(z.dy||0),q[2]],sway=z.dead?0:Math.sin(z.ph)*.035,bob=z.dead?0:Math.abs(Math.sin(z.ph))*.035;
     /* ölen zombi geriye devrilip solar */
     const hh=h*(1-k*.8),fx=cy*wd/2,fz=sy*wd/2,bx=Math.sin(yawC)*k*h*.5,bz=-Math.cos(yawC)*k*h*.5,y=p[1]+bob;
     gl.uniform1f(loc.white,z.flash>0?1:0);gl.uniform1f(loc.alpha,z.dead?clamp((1.4-z.dead)*1.6,0,1):1);
@@ -521,6 +665,9 @@ function render3(t){gl.viewport(0,0,W2,H2);gl.clearColor(.008,.01,.016,1);gl.cle
 function overlay(dt){const W=innerWidth,H=innerHeight;c.clearRect(0,0,W,H);
   for(const q of parts){q.t-=dt;q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.fillStyle=q.c;c.globalAlpha=clamp(q.t*3,0,1);c.beginPath();c.arc(q.x,q.y,q.r,0,TAU);c.fill();}
   c.textAlign='center';c.font='800 18px system-ui';for(const f of floats){f.t-=dt;f.y-=40*dt;c.fillStyle=f.c;c.globalAlpha=clamp(f.t*2,0,1);c.fillText(f.s,f.x,f.y);}c.globalAlpha=1;parts=parts.filter(q=>q.t>0);floats=floats.filter(f=>f.t>0);
+  if(GATES[gate].rain&&!indoor()){c.strokeStyle='rgba(170,200,255,.28)';c.lineWidth=1;c.beginPath();const t=performance.now()/1000;
+    for(let i=0;i<110;i++){const x=(hash(i,1)*(W+80)-t*90)%(W+80),y=(hash(i,2)*H+t*(900+hash(i,3)*500))%H,X=x<0?x+W+80:x;c.moveTo(X,y);c.lineTo(X-3,y+18+hash(i,4)*10);}c.stroke();}
+  if(S.boom>0){S.boom-=dt*1.6;c.fillStyle=`rgba(255,140,40,${Math.max(0,S.boom)*.7})`;c.fillRect(0,0,W,H);}
   if(S.fade>0){c.fillStyle=`rgba(0,0,0,${S.fade})`;c.fillRect(0,0,W,H);}
   if(S.over)return;
   const B=S.z.find(z=>z.boss&&!z.dead);if(B){const w=W-60,y=H*.13;c.fillStyle='rgba(0,0,0,.65)';c.fillRect(30,y,w,14);c.fillStyle='#e2493d';c.fillRect(30,y,w*Math.max(0,B.hp/B.max),14);c.fillStyle='#fff';c.font='800 13px system-ui';c.fillText(bossName(B),W/2,y-6);}
