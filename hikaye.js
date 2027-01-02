@@ -51,6 +51,62 @@ GATES.push(
  {legs:[[0,34,0]],stops:[6,18],fix:[[0,1,0,0],[3]],make:makeGarden,open:true,out:true,rain:true,sp:2.2,boss:{bi:3,name:'BAHÇE CANAVARI',hp:2600},
   ev:[{s:28,lines:[[ME,'Helikopter! Ordu gelmiş, onlara ulaşmalıyım.',{sfx:'heli'}]]},
      {s:33.4,lines:[['','Arkanda dev bir gölge…',{look:Math.PI,do:'giant',sfx:'roar'}],[ME,'KOŞ!',{do:'run',sfx:'breath'}]]}]});
+/* ---------- 7. bölüm: kaçış. Tek parça şehir: aşamalar arasında yükleme ve duvar yok.
+   parts: aşamaların başladığı metre (kayıt noktası) */
+GATES.push({legs:[[0,40,0],[1,30,0],[2,24,0],[1,40,0],[0,36,0],[0,36,0]],make:makeEscape,open:true,out:true,rain:true,sp:2,heli:true,
+  parts:[0,40,70,94,170],stops:[5,22,44,57,73,85,101,117,137,153,173,188],
+  fix:[[0,0,0,1],[0,1,0,0,2],[0,0,'tuk',1],[0,2,'kol',0],[1,0,1],[0,'tuk',0,2],[0,0,1,'kol',0],[2,'tuk',1,0,0],[0,1,'kol',0],[2,0,'tuk',1,0],[0,0,1,2,'tuk','kol'],[3]],
+  boss:{bi:4,name:'DEV ZOMBİ',hp:4500},
+  ev:[{s:138,lines:[[ME,'Helikopter sesi! Çıkış yolu orada.',{sfx:'heli'}]]}]});
+const OUTRO=['Helikopter yükselirken şehir alevler içinde kaldı.','Tünel, raylar, hastane… hepsi artık geride.','Kahraman hayatta kaldı.','Ama salgın henüz bitmedi.','SON'],FLY=11,STEP=3.2;
+/* yan yatmış otobüs */
+function busDown(x,z,len){box('car3',x-1.4,x+1.4,0,2.2,z-len,z);for(let w=z-.6;w-1.2>z-len;w-=1.6)card('glass',[x-.9,2.22,w],[x+.9,2.22,w],[x+.9,2.22,w-1.1],[x-.9,2.22,w-1.1]);
+  for(const zz of [z-1,z-len+1]){box('tire',x+1.4,x+1.65,.05,.95,zz-.45,zz+.45);box('tire',x+1.4,x+1.65,1.25,2.15,zz-.45,zz+.45);}fires.push([x,2.2,z-1],[x-.5,1.6,z+.1]);torches.push([x,2.8,z+.8]);}
+/* yan duran helikopter: burnu solda (batı), kuyruğu sağda */
+function chopper(x,z){const B=(m,a,b,y0,y1,d)=>box(m,x+a,x+b,y0,y1,z-d,z+d);
+  B('army',-1.7,1.3,.75,2.45,1);B('army',-2.5,-1.7,.75,1.6,.85);B('glass',-2.4,-1.7,1.6,2.35,.86);B('glass',-1.4,-.5,1.45,2.1,1.02);B('iron',-.2,.9,.85,2.1,1.01);
+  B('army',1.3,4.6,1.7,2.2,.28);B('army',4.3,4.9,1.7,3.5,.1);B('army',3.6,4.5,1.8,1.92,.7);B('iron',-.12,.12,2.45,3.05,.12);
+  for(const d of [-1,1]){box('iron',x-2,x+1.6,.05,.18,z+d-.07,z+d+.07);for(const e of [-1.2,.8])box('iron',x+e-.06,x+e+.06,.18,.8,z+d-.06,z+d+.06);}
+  B('redlamp',4.45,4.75,3.5,3.75,.12);card('lamp',[x-2.52,.95,z+.3],[x-2.52,.95,z-.3],[x-2.52,1.25,z-.3],[x-2.52,1.25,z+.3]);
+  torches.push([x-3,3,z+2.5],[x+2.5,3,z+2.5],[x,3.6,z+1]);}
+function makeEscape(){const rects=[[-7,7,-56,5],[-24,-7,-43,-37],[7,38,-43,-37],[28,32,-37,-14],[22,78,-21,-11],[65,75,-11,8],[63,77,-104,-21]];
+  city(rects,[[0,-1,-104,63,77]]);up('asphalt',50,90,-135,-104,0,3);area(63,77,-118,-104);
+  /* 1) cadde: terk edilmiş arabalar, devrilmiş otobüs */
+  for(let z=-2;z>-36;z-=4)card('yellow',[-.08,.012,z],[.08,.012,z],[.08,.012,z-2],[-.08,.012,z-2]);
+  car(-4,-8,1,{boom:true});car(3.8,-14,2);busDown(-4.6,-18,7);car(4.4,-26,0,{boom:true});car(-3.6,-31,3,{flip:true});floorMess(-6.5,6.5,-36,0,40,51);
+  for(const [x,z,k] of [[-5.6,-5,-1],[5.6,-21,1],[-5.6,-35,-1]])streetLamp(x,z,k);blockX(-7,7,-52);
+  /* 2) kavşaktan sağa: dar, karanlık sokak */
+  blockZ(-17,-43,-37);blockZ(35.5,-43,-37);streetSign('signE1',4.5,-43.5,0);floorMess(8,30,-42.5,-37.5,14,57);torches.push([2,3,-40],[14,3,-38],[25,3,-42]);
+  box('army',12,13.2,0,1.05,-37.9,-37.1);box('army',21,22.4,0,1.05,-42.9,-42.1);
+  /* 3) ara sokak */
+  streetSign('signE2',33,-37.8,1);for(const [x,z] of [[28.5,-31],[31.5,-23]]){box('army',x-.35,x+.35,0,1.05,z-.7,z+.7);torches.push([x,2.6,z]);card('lamp',[x-.15,2.9,z],[x+.15,2.9,z],[x+.15,3.05,z],[x-.15,3.05,z]);}
+  floorMess(28.5,31.5,-36,-22,10,63);torches.push([30,3,-16]);
+  /* 4) ikinci cadde ve sola dönüş */
+  blockZ(24,-21,-11);blockZ(76.5,-21,-11);blockX(65,75,4);car(39,-12.6,0,{boom:true,x:true});car(47,-19.4,3,{x:true});car(56,-12.4,2,{boom:true,x:true,flip:true});car(62,-19.4,1,{x:true,flip:true});
+  for(const [x,z,k] of [[36,-20,-1],[52,-12,1],[66,-20,-1]])streetLamp(x,z,k);streetSign('signE3',74,-18.5,1);floorMess(34,72,-20,-12,26,71);
+  car(66,-32,2,{boom:true});car(74,-40,0);busDown(65.6,-44,8);car(74,-52,3,{boom:true});
+  for(const [x,z,k] of [[64.4,-28,-1],[75.6,-46,1],[64.4,-62,-1],[75.6,-78,1]])streetLamp(x,z,k);
+  /* 5) son cadde: sonda helikopter */
+  for(let z=-22;z>-84;z-=4)card('yellow',[69.92,.012,z],[70.08,.012,z],[70.08,.012,z-2],[69.92,.012,z-2]);
+  streetSign('signE4',65,-56,0);car(65.5,-68,1,{boom:true});car(74.5,-72,2,{boom:true,flip:true});floorMess(64,76,-86,-24,36,83);{const keep=buf;buf={};chopper(70,-95);heliMesh=toMeshes(buf);buf=keep;} /* ayrı ağ: havalanınca çizilmez */
+  skyline(rects);door=null;}
+/* sokakların arkasındaki binalar: yukarıdan bakınca şehir görünsün */
+function skyline(rects){up('asphalt',-70,150,-170,70,-.06,6);
+  for(let x=-56,i=0;x<132;x+=10,i++)for(let z=-150,j=0;z<44;z+=10,j++){const w=6+hash(i,j)*2.4,d=6+hash(j,i+3)*2.4,x0=x+1,z0=z+1,x1=x0+w,z1=z0+d;
+    if(rects.some(r=>x0<r[1]+1.5&&x1>r[0]-1.5&&z0<r[3]+1.5&&z1>r[2]-1.5)||x1>52&&x0<88&&z0<-96)continue;const h=5+hash(i+7,j+1)*8;
+    wl('brick',x0,z1,x1,z1,0,h,3);wl('brick',x1,z0,x0,z0,0,h,3);wl('brick',x0,z0,x0,z1,0,h,3);wl('brick',x1,z1,x1,z0,0,h,3);up('conc',x0,x1,z0,z1,h,3);
+    for(let k=0;k<3;k++){const u=x0+.6+hash(i*3+k,j)*(w-1.8),y=1+hash(j*5+k,i)*(h-2.4);card('windowlit',[u,y,z1+.04],[u+.9,y,z1+.04],[u+.9,y+1.2,z1+.04],[u,y+1.2,z1+.04]);}
+    if(hash(i*11,j*7)>.72)for(let k=0;k<5;k++)fires.push([x0+w*(.2+k*.15),h+.6+hash(k,i)*.8,z0+d*(.3+hash(k,j)*.4)]);}}
+/* binip havalanınca: şehrin üstünden uçuş, sonra karanlık ekran ve son yazısı */
+function board(){S.fly=0;S.said=-1;S.z=[];S.items=[];S.shots=[];lock=null;loose();$('hud').hidden=true;SFX.heli();setTimeout(()=>{if(S&&S.fly!=null)SFX.heli();},3200);}
+function say(t){if(!prefs.sound||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+function flyStep(dt){S.fly+=dt;const i=Math.min(OUTRO.length-1,Math.floor((S.fly-FLY-.6)/STEP));if(i>S.said){S.said=i;say(OUTRO[i]);}}
+function outroDraw(W,H){const t=S.fly,black=t<1.4?Math.max(0,1-Math.abs(t-.8)/.6):clamp((t-FLY+1.4)/1.4,0,1);if(t<.8){c.fillStyle=`rgba(0,0,0,${t/.8})`;c.fillRect(0,0,W,H);return;}
+  c.fillStyle=`rgba(0,0,0,${black})`;c.fillRect(0,0,W,H);if(t<FLY)return;c.textAlign='center';
+  for(let i=0;i<=S.said;i++){const last=i===OUTRO.length-1;c.globalAlpha=clamp((t-FLY-.6-i*STEP)/.8,0,1);c.fillStyle=last?'#ffd21f':'#fff';c.font=(last?'900 44px':'italic 600 16px')+' system-ui';
+    const words=OUTRO[i].split(' '),rows=[''];for(const w of words){const a=rows[rows.length-1]?rows[rows.length-1]+' '+w:w;if(c.measureText(a).width>W-40&&rows[rows.length-1])rows.push(w);else rows[rows.length-1]=a;}
+    rows.forEach((r,k)=>c.fillText(r,W/2,H*.2+i*H*.12+k*22+(last?26:0)));}
+  c.globalAlpha=1;if(t>FLY+.6+STEP*OUTRO.length){c.fillStyle='rgba(255,255,255,.6)';c.font='700 14px system-ui';c.fillText('dokun: devam et',W/2,H-26);}}
 const SFX={bang:()=>{burst(.35,260,1);tone(90,40,.35,.5,'sine')},scratch:()=>{for(let i=0;i<5;i++)setTimeout(()=>burst(.16,3200,.18,'highpass'),i*230)},
   breath:()=>{for(let i=0;i<3;i++)setTimeout(()=>burst(.28,800,.22),i*520)},radio:()=>{burst(1.1,2600,.22,'highpass');setTimeout(()=>tone(900,880,.12,.15,'square'),200)},
   wind:()=>burst(1.6,420,.35),reload:()=>SND.reload(),groan:()=>voice('inle',true),roar:()=>voice('kukre',true),
@@ -64,7 +120,8 @@ function play(lines){S.cine={lines,i:0};S.shots=[];lock=null;$('hud').classList.
 function nextLine(){const C=S.cine;if(!C)return;if(++C.i<C.lines.length)line();else endCine();}
 function endCine(){S.cine=null;$('hud').classList.remove('cine');}
 /* ekrana dokununca sahne ilerler; sağ üstteki ATLA bütün sahneyi geçer */
-function tap(x,y){if(!on||!S||!S.cine||S.paused)return false;const C=S.cine;
+function tap(x,y){if(on&&S&&S.fly!=null&&!S.over){if(!S.paused&&S.fly>FLY+.6+STEP*OUTRO.length)end(true);return true;}
+  if(!on||!S||!S.cine||S.paused)return false;const C=S.cine;
   if(x>innerWidth-110&&y<innerHeight*.17){for(const l of C.lines.slice(C.i+1))if(l[2]&&(l[2].do==='heal'))S.hp=100;endCine();}else if(C.t>.35)nextLine();return true;}
 function cineDraw(W,H){const C=S.cine,o=C.o;
   if(o.dark){c.fillStyle='rgba(0,0,0,.9)';c.fillRect(0,0,W,H);}
@@ -147,12 +204,12 @@ function makeGarden(){area(-9,9,-48,3);ground('pave',-9,9,-48,3);up('asphalt',-1
 function hospitalMaterials(flat){const M=c=>({c,n:flat});mat.blood=M(panel(128,128,g=>{g.fillStyle='#4e0608';for(let i=0;i<22;i++){const a=hash(i,1)*TAU,d=i<6?hash(i,2)*18:22+hash(i,2)*36,r=i<6?20+hash(i,3)*14:2+hash(i,4)*7;g.beginPath();g.arc(64+Math.cos(a)*d,64+Math.sin(a)*d,r,0,TAU);g.fill();}}));mat.paper=M(flatColor(190,186,172));mat.ice=M(flatColor(140,190,225));
   const plateM=(bg,a,b)=>M(sign(bg,g=>{g.font='900 34px system-ui';if(b){g.fillText(a,128,48);g.fillText(b,128,92);}else g.fillText(a,128,66);}));
   mat.sign16=plateM('#8a1c1c','ACİL SERVİS');mat.sign17=plateM('#17733a','ECZANE','✚');mat.sign18=plateM('#2a2d33','GÜVENLİK','ODASI');mat.sign19=plateM('#2a2d33','SERVİS','KAPISI');
-  mat.sign20=plateM('#143c8c','SOĞUK HAVA','DEPOSU');mat.sign21=plateM('#17733a','YAN ÇIKIŞ','➜');mat.sign22=plateM('#143c8c','İDARİ','BÖLÜM');mat.sign23=plateM('#143c8c','GÜVENLİK','MERKEZİ');mat.sign24=plateM('#17733a','PERSONEL','ÇIKIŞI');mat.sign25=plateM('#8a1c1c','ACİL','ÇIKIŞ');
+  mat.sign20=plateM('#143c8c','SOĞUK HAVA','DEPOSU');mat.sign21=plateM('#17733a','YAN ÇIKIŞ','➜');mat.sign22=plateM('#143c8c','İDARİ','BÖLÜM');mat.sign23=plateM('#143c8c','GÜVENLİK','MERKEZİ');mat.sign24=plateM('#17733a','PERSONEL','ÇIKIŞI');mat.signE1=plateM('#143c8c','MERKEZ','➜');mat.signE2=plateM('#2a2d33','ARA SOKAK','➜');mat.signE3=plateM('#17733a','⬅ ŞEHİR','ÇIKIŞI');mat.signE4=plateM('#17733a','ŞEHİR ÇIKIŞI','⬆');mat.sign25=plateM('#8a1c1c','ACİL','ÇIKIŞ');
   ['ANA GİRİŞ','ARKA BAHÇE','KORİDOR 4','PERSONEL ÇIKIŞI'].forEach((t,k)=>mat['screen'+k]=M(panel(256,128,g=>{g.fillStyle=k===3?'#1d3a24':'#16242c';g.fillRect(0,0,256,128);
     g.strokeStyle='#3c5560';g.lineWidth=5;g.strokeRect(3,3,250,122);if(k<3)for(let i=0;i<14;i++){const x=20+hash(i,k)*215,y=45+hash(i,k+4)*45;g.fillStyle='#8fae9a';g.beginPath();g.arc(x,y,7,0,TAU);g.fill();g.fillRect(x-7,y+7,14,26);}
     else{g.strokeStyle='#8ee03c';g.lineWidth=6;g.strokeRect(95,38,60,80);}g.fillStyle='#fff';g.font='800 20px system-ui';g.fillText(t,10,28);})));}
 for(const g of GATES)if(g.stops)g.waves=g.stops.map(()=>[]);
-const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR','VAGON','CADDE','HASTANE'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()>=2;
+const PART=5,CHAPTERS=['TÜNEL','METRO','RAYLAR','VAGON','CADDE','HASTANE','KAÇIŞ'],chapter=()=>gate/PART|0,isMetro=()=>chapter()===1,isRail=()=>chapter()>=2;
 /* büyük salon: koridorun bittiği yer, genişlik, derinlik, tavan */
 const HALL={from:7,half:7,depth:16,h:6};
 let LEGS=[],STOPS=[],gate=0;
@@ -287,7 +344,8 @@ function pad(x,z,y,open){const h=HALF,c=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]
   quad(tex('floor'),[c[3][0],y,c[3][1]],[c[2][0],y,c[2][1]],[c[1][0],y,c[1][1]],[c[0][0],y,c[0][1]]);
   quad(tex('ceil'),[c[0][0],y+CEIL,c[0][1]],[c[1][0],y+CEIL,c[1][1]],[c[2][0],y+CEIL,c[2][1]],[c[3][0],y+CEIL,c[3][1]]);
   for(let d=0;d<4;d++)if(!open.includes(d))wall(c[d],c[(d+1)%4],y,y);}
-function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=0;torches.length=0;fires.length=0;
+let heliMesh=[];
+function build(){for(const m of [...meshes,...heliMesh])gl.deleteBuffer(m.b);heliMesh=[];buf={};cells.length=0;torches.length=0;fires.length=0;
   for(const k of cars)for(const m of [...k.ok,...k.dead])gl.deleteBuffer(m.b);cars.length=0;if(S)S.props=[];
   if(GATES[gate].make){GATES[gate].make();if(GATES[gate].link)attach(GATES[gate+1].make);return upload();}
   if(GATES[gate].hall){buildHall();return upload();}
@@ -757,19 +815,22 @@ let ambNow=null,on=false,S=null,eye=[0,1.6,0],camY=0,yawC=0,pitch=0,VP=null,W2=0
 const SAVE='zombiex-devam';
 const saved=()=>{const k=load(SAVE,null);return k&&k.gate>=0&&k.gate<GATES.length?k:null;};
 /* yeni kapının mekânını kur */
+function checkpoint(){save(SAVE,{gate,at:S.part,from:S.from,diff:prefs.diff,score:S.score,kills:S.kills,heads:S.heads});}
 function load3(n){endCine&&endCine();
   /* kapıdan yürüyerek geçişte duruş ve bakış korunur */
   const seam=S.x!=null&&n===gate+1&&GATES[gate].link,off=seam?S.off:0,turn=seam?wrap(yawC-headingAt(END)):0;
-  setGate(n);build();Object.assign(S,{cine:null,ev:0,peek:0,s:0,stop:0,fight:false,z:[],queue:[],shots:[],items:[],bossN:0,door:0,look:0,looked:false,fade:1,banner:'',bannerT:0,off,moving:0});{const p=point(0,off);S.x=p[0];S.z0=p[2];}yawC=headingAt(0)+turn;if(!seam){pitch=0;userPitch=0;}lock=null;parts=[];floats=[];
+  setGate(n);build();Object.assign(S,{cine:null,ev:0,peek:0,s:0,stop:0,fight:false,z:[],queue:[],shots:[],items:[],bossN:0,door:0,look:0,looked:false,fade:1,banner:'',bannerT:0,off,moving:0,part:0,fly:null});{const p=point(0,off);S.x=p[0];S.z0=p[2];}yawC=headingAt(0)+turn;if(!seam){pitch=0;userPitch=0;}lock=null;parts=[];floats=[];
   save(SAVE,{gate:n,from:S.from,diff:prefs.diff,score:S.score,kills:S.kills,heads:S.heads});}
 function start(from,keep){const n=from>0?from:0;const ok=init();if(!ok){$('note').textContent='';alert('Bu cihazda 3 boyutlu çizim (WebGL) açılamadı.');return;}
   menu();audio();on=true;glc.hidden=false;if(keep&&DIFF[keep.diff])prefs.diff=keep.diff;syncDiff();crowd(DIFF[prefs.diff].count);
   const first=keep?keep.from|0:n;
   S={spawnT:0,hp:100,from:first,score:keep?keep.score|0:0,kills:keep?keep.kills|0:0,heads:keep?keep.heads|0:0,total:GATES.slice(first).reduce((t,g)=>t+g.waves.flat().length,0),paused:false,over:false,step:0,id:1,nth:0};
   load3(n);reloadT=0;cool=.3;hurtA=0;for(const k in WEAPONS)if(WEAPONS[k].mag)ammo[k]=WEAPONS[k].mag;
+  if(GATES[n].parts&&keep&&keep.at>0){const at=keep.at,s0=GATES[n].parts[at],p=point(s0,0);S.s=s0;S.part=at;S.x=p[0];S.z0=p[2];yawC=headingAt(s0);
+    S.stop=STOPS.findIndex(q=>q.s>=s0);S.ev=(GATES[n].ev||[]).filter(e=>e.s<s0).length;checkpoint();}
   loose();show(null);$('hud').hidden=false;$('team').innerHTML=$('team')._h='';$('note').textContent='';setWeapon(prefs.weapon);keepAwake();resize3();}
 function resume(){const k=saved();if(k)start(k.gate,k);}
-function stop(){loose();on=false;S=null;glc.hidden=true;$('hud').classList.remove('cine');}
+function stop(){loose();try{speechSynthesis.cancel()}catch(e){}on=false;S=null;glc.hidden=true;$('hud').classList.remove('cine');}
 function resize3(){const r=Math.min(1.5,devicePixelRatio||1);W2=Math.round(innerWidth*r);H2=Math.round(innerHeight*r);glc.width=W2;glc.height=H2;}
 addEventListener('resize',()=>{if(on)resize3();});
 /* bakış: küçük itişte ince ayar, sona doğru hızlanır; nişan zombiye yakınken yavaşlar ve ona doğru kayar */
@@ -792,7 +853,8 @@ function camera(dt){const ahead=point(Math.min(END+HALF,S.s+2.4),0),base=point(S
   pitch+=((ahead[1]-base[1])*.16-.04+userPitch-pitch)*Math.min(1,dt*10);
   S.moving=Math.max(0,S.moving-dt);const bob=S.moving>0||S.door>0?Math.abs(Math.sin(S.step*.9))*.05:0;
   eye=[S.x+(shake>0?rand(-.05,.05)*shake:0),base[1]+1.62+bob,S.z0];
-  const asp=innerWidth/innerHeight,fov=clamp(2*Math.atan(Math.tan(27*Math.PI/180)/asp),58*Math.PI/180,84*Math.PI/180),f=1/Math.tan(fov/2),n=.08,far=80;
+  const flying=S.fly>.8;if(flying){const u=clamp((S.fly-.8)/(FLY-.8),0,1),k=u*u*(3-2*u);eye=[70+12*k,3+40*k,-95-22*k];yawC=Math.PI+.15+.45*k;pitch=-.08-.5*k;}
+  const asp=innerWidth/innerHeight,fov=clamp(2*Math.atan(Math.tan(27*Math.PI/180)/asp),58*Math.PI/180,84*Math.PI/180),f=1/Math.tan(fov/2),n=flying?.6:.08,far=flying?300:80;
   camY=yawC+S.peek;const cy=Math.cos(camY),sy=Math.sin(camY),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const R=[cy,0,sy],F3=[sy*cp,sp,-cy*cp],U=[R[1]*F3[2]-R[2]*F3[1],R[2]*F3[0]-R[0]*F3[2],R[0]*F3[1]-R[1]*F3[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const A=(far+n)/(n-far),B=2*far*n/(n-far),row=[[R[0]*f/asp,R[1]*f/asp,R[2]*f/asp,-dot(R,eye)*f/asp],[U[0]*f,U[1]*f,U[2]*f,-dot(U,eye)*f],
@@ -854,7 +916,7 @@ function fire(){lock=null;if(shootShot())return;const list=visibleZ(),a=aimAt(li
   else hit(t,Math.round(w.dmg*(head?2.5:1)),head);
   if(w.mag&&ammo[k]<=0)reload();}
 function end(won){S.over=true;S.won=won;lock=null;$('hud').hidden=true;
-  $('overH').textContent=won?'BÖLÜM TAMAM':'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`${CHAPTERS[chapter()]} ${gate%PART+1}'den devam et`;if(won)save(SAVE,null);$('overT').textContent=`Zombi: ${S.kills}/${S.total}\nKafadan vuruş: ${S.heads}\nSkor: ${S.score}${won?'\nHastaneden çıktın. Sırada orduya ulaşmak var.':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
+  $('overH').textContent=won?(GATES[gate].heli?'KURTULDUN':'BÖLÜM TAMAM'):'ÖLDÜN';$('bAgain').textContent=won?'Tekrar oyna':`${CHAPTERS[chapter()]} ${stage()}'den devam et`;if(won)save(SAVE,null);$('overT').textContent=`Zombi: ${S.kills}/${S.total}\nKafadan vuruş: ${S.heads}\nSkor: ${S.score}${won?'\nŞehirden helikopterle kaçtın.':''}`;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=false;show('sOver');}
 function update(dt){const d=DIFF[prefs.diff];
   if(S.fade>0)S.fade-=dt*1.4;
   /* sahne oynarken oyun bekler, kamera anlatılan yere bakar */
@@ -862,6 +924,8 @@ function update(dt){const d=DIFF[prefs.diff];
   {const e=GATES[gate].ev;if(e&&!S.fight&&S.ev<e.length&&S.s>=e[S.ev].s-.01){play(e[S.ev++].lines);return;}}
   if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)S.banner='';}
   const st=STOPS[S.stop];
+  /* aşama geçişi: can tazelenir, kaldığın yer yazılır */
+  {const P=GATES[gate].parts;if(P&&!S.fight&&S.part<P.length-1&&S.s>=P[S.part+1]){S.part++;S.hp=Math.min(100,S.hp+25);floats.push({x:innerWidth/2,y:innerHeight*.4,s:'KAYDEDİLDİ  +25 CAN',c:'#8ee03c',t:1.4});checkpoint();}}
   /* sahneden sonra bakış ileriye döner */
   S.peek-=S.peek*Math.min(1,dt*4);
   if(S.fight){S.spawnT-=dt;const alive=S.z.filter(z=>!z.dead).length;
@@ -877,6 +941,7 @@ function update(dt){const d=DIFF[prefs.diff];
     walk(dt,st?st.s:endS());
     if(!S.queue.length&&!S.z.some(z=>!z.dead)&&!S.items.length){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+5);lock=null;S.shots=[];}}
   else if(st){walk(dt,st.s);if(S.s>=st.s-.15){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;st.z.slice(0,14).forEach((t,i)=>artOf({t:typeof t==='number'?t:0,bi:0,id:S.id+i}).im);if(st.z.includes(3))artOf({t:3,bi:GATES[gate].boss?GATES[gate].boss.bi:BOSSES.length-1}).im;}}
+  else if(GATES[gate].heli){walk(dt,END);if(S.s>=END-4)board();}
   else if(GATES[gate].link){walk(dt,END);if(S.s>=END-.05){S.hp=Math.min(100,S.hp+10);load3(gate+1);S.fade=0;}}
   else if(!S.door){walk(dt,endS());if(S.s>=endS()-.05){if(!GATES[gate].open)SND.stage();S.door=.001;}}
   else if(GATES[gate].open){S.s=Math.min(END,S.s+dt*2.4);follow(dt);S.door+=dt*.7;S.fade=Math.min(1,S.door);
@@ -915,9 +980,11 @@ function render3(t){const out=GATES[gate].out,sky=out?SKY:[.008,.01,.016];gl.vie
   gl.uniform3fv(loc.LC,metro?[.8,.9,1]:rails?[1,.86,.66]:[1,.66,.4]);gl.uniform3fv(loc.AMB,metro?[.2,.22,.25]:rails?(gate>=15?[.19,.2,.23]:[.13,.13,.15]):[.075,.085,.12]);gl.uniform1f(loc.emit,0);
   if(out){gl.uniform3fv(loc.LC,[1,.8,.52]);gl.uniform3fv(loc.AMB,[.26,.3,.42]);F.forEach((v,k)=>F[k]=indoor()?.7:near[k]&&near[k].i%3===1&&Math.sin(t/60+near[k].i)*Math.sin(t/170)>.25?.15:1.25);if(indoor())gl.uniform3fv(loc.AMB,[.24,.25,.28]);}
   const want=GATES[gate].amb;if(want){ambNow=ambNow?ambNow.map((v,k)=>v+(want[k]-v)*.05):want.slice();gl.uniform3fv(loc.AMB,ambNow);gl.uniform3fv(loc.LC,[.85,.93,1]);F.forEach((v,k)=>F[k]=near[k]&&near[k].i%7===3&&Math.sin(t/55+near[k].i)*Math.sin(t/190)>.3?.2:1.1);}
-  gl.uniform3fv(loc.FOG,sky);gl.uniform1f(loc.dens,out?.045:GATES[gate].amb?.06:.085);
+  if(S.fly>.8){gl.uniform3fv(loc.AMB,[.5,.52,.68]);}
+  gl.uniform3fv(loc.FOG,sky);gl.uniform1f(loc.dens,S.fly>.8?.009:out?.045:GATES[gate].amb?.06:.085);
   gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.L,L);gl.uniform1fv(loc.F,F);gl.uniform1f(loc.glow,0);gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.muzzle,Math.max(0,flash)*14);gl.uniform3f(loc.TINT,1,1,1);
   for(const m of meshes){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|window|sign|redlamp|screen|ice)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
+  if(!(S.fly>.8))for(const m of heliMesh){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|redlamp)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
   for(const k of cars)for(const m of k.hp>0?k.ok:k.dead){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|redlamp)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
   gl.uniform1f(loc.emit,0);
   /* tünelin sonundaki büyük oda ve metro kapıları demirden */
@@ -927,6 +994,9 @@ function render3(t){const out=GATES[gate].out,sky=out?SKY:[.008,.01,.016];gl.vie
     const panel=(h,sx,sz,u0,u1)=>{const e=[h[0]+sx*Math.cos(o)+dx*.9*Math.sin(o),h[1]+sz*Math.cos(o)+dz*.9*Math.sin(o)];
       const l=u0<u1?h:e,r=u0<u1?e:h;drawQuad([l[0],y,l[1]],[r[0],y,r[1]],[r[0],y+2.6,r[1]],[l[0],y+2.6,l[1]],dm.c,dm.n,[[Math.min(u0,u1),1],[Math.max(u0,u1),1],[Math.max(u0,u1),0],[Math.min(u0,u1),0]]);};
     panel(a,ux,uz,0,.5);panel(b,-ux,-uz,1,.5);}
+  /* dönen pervane */
+  if(GATES[gate].heli&&!(S.fly>.8))for(const a of [t/70,t/70+Math.PI/2]){const dx=Math.cos(a)*4.2,dz=Math.sin(a)*4.2,wx=-Math.sin(a)*.16,wz=Math.cos(a)*.16;
+    drawQuad([70-dx-wx,3.1,-95-dz-wz],[70+dx-wx,3.1,-95+dz-wz],[70+dx+wx,3.1,-95+dz+wz],[70-dx+wx,3.1,-95-dz+wz],mat.conc.c,mat.conc.n);}
   const cy=Math.cos(camY),sy=Math.sin(camY);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   for(const z of [...S.z].sort((a,b)=>b.s-a.s)){const a=artOf(z),tx=sprite(a);if(!tx)continue;
@@ -940,7 +1010,7 @@ function render3(t){const out=GATES[gate].out,sky=out?SKY:[.008,.01,.016];gl.vie
     gl.uniform3fv(loc.TINT,q.tint||[1,1,1]);const L=q.lie?[[x-h/2,.05,q.z+wd/2],[x-h/2,.05,q.z-wd/2],[x+h/2,.05,q.z-wd/2],[x+h/2,.05,q.z+wd/2]]:[[x-fx,0,q.z-fz],[x+fx,0,q.z+fz],[x+fx,h,q.z+fz],[x-fx,h,q.z-fz]];
     drawQuad(...L,tx,mat.flat,[[u,v+.5],[u+.125,v+.5],[u+.125,v],[u,v]]);}
   gl.uniform3f(loc.TINT,1,1,1);gl.uniform1f(loc.glow,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  for(const p of chapter()?fires:torches){const s=.2+.03*Math.sin(t/60+p[0]*5);drawQuad([p[0]-cy*s,p[1]-.12,p[2]-sy*s],[p[0]+cy*s,p[1]-.12,p[2]+sy*s],[p[0]+cy*s,p[1]+.45,p[2]+sy*s],[p[0]-cy*s,p[1]+.45,p[2]-sy*s],mat.flat,mat.flat);}
+  for(const p of chapter()?fires:torches){const s=(S.fly>.8?2.8:.2)+.03*Math.sin(t/60+p[0]*5);drawQuad([p[0]-cy*s,p[1]-.12,p[2]-sy*s],[p[0]+cy*s,p[1]-.12,p[2]+sy*s],[p[0]+cy*s,p[1]+.45,p[2]+sy*s],[p[0]-cy*s,p[1]+.45,p[2]-sy*s],mat.flat,mat.flat);}
   gl.depthMask(true);}
 function overlay(dt){const W=innerWidth,H=innerHeight;c.clearRect(0,0,W,H);
   for(const q of parts){q.t-=dt;q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.fillStyle=q.c;c.globalAlpha=clamp(q.t*3,0,1);c.beginPath();c.arc(q.x,q.y,q.r,0,TAU);c.fill();}
@@ -950,6 +1020,7 @@ function overlay(dt){const W=innerWidth,H=innerHeight;c.clearRect(0,0,W,H);
   if(S.boom>0){S.boom-=dt*1.6;c.fillStyle=`rgba(255,140,40,${Math.max(0,S.boom)*.7})`;c.fillRect(0,0,W,H);}
   if(S.fade>0){c.fillStyle=`rgba(0,0,0,${S.fade})`;c.fillRect(0,0,W,H);}
   if(S.over)return;
+  if(S.fly!=null){outroDraw(W,H);return;}
   if(S.cine){cineDraw(W,H);return;}
   /* ekran dışındaki zombi için ok */
   const off=[0,0];for(const z of S.z){if(z.dead)continue;const q=point(z.s,z.off),rel=wrap(Math.atan2(q[0]-eye[0],-(q[2]-eye[2]))-camY);if(Math.abs(rel)>.5)off[rel<0?0:1]++;}
@@ -974,12 +1045,13 @@ function drawControls(W,H){c.save();
   if(!S.fight&&!S.door){const q=point(Math.min(END,S.s+3),0),d=Math.hypot(q[0]-S.x,q[2]-S.z0);if(d>.4){const rel=wrap(Math.atan2(q[0]-S.x,-(q[2]-S.z0))-camY);
       c.globalAlpha=.85;c.translate(W/2,H*.2);c.rotate(rel);c.fillStyle='#8ee03c';c.beginPath();c.moveTo(0,-20);c.lineTo(15,12);c.lineTo(0,4);c.lineTo(-15,12);c.fill();}}
   c.restore();}
-function hudStory(){const k=prefs.weapon,w=WEAPONS[k];$('stageT').textContent=`${CHAPTERS[chapter()]} ${gate%PART+1}/${PART}`;const i=$('hp').firstChild;i.style.width=S.hp+'%';i.style.background=S.hp<30?'#e2493d':'#8ee03c';
+const stage=()=>GATES[gate].parts?S.part+1:gate%PART+1;
+function hudStory(){const k=prefs.weapon,w=WEAPONS[k];$('stageT').textContent=`${CHAPTERS[chapter()]} ${stage()}/${PART}`;const i=$('hp').firstChild;i.style.width=S.hp+'%';i.style.background=S.hp<30?'#e2493d':'#8ee03c';
   $('leftT').textContent=`Zombi: ${S.kills}/${S.total}`;$('scoreT').textContent='Skor: '+S.score;
   $('ammoT').textContent=w.mag?(reloadT>0?'…':ammo[k]+'/'+w.mag):'∞';$('reload').hidden=!w.mag;$('banner').textContent=S.banner;}
 function frame(dt,t){
-  if(!S.paused&&!S.over){cool=Math.max(0,cool-dt);if(reloadT>0){reloadT-=dt;if(reloadT<=0)ammo[prefs.weapon]=WEAPONS[prefs.weapon].mag;}update(dt);}
-  camera(S.paused?0:dt);aim.x=innerWidth/2;aim.y=innerHeight/2;if(!S.paused&&!S.over&&!S.cine)fire();render3(t);overlay(S.paused?0:dt);hudStory();}
+  if(!S.paused&&!S.over){cool=Math.max(0,cool-dt);if(reloadT>0){reloadT-=dt;if(reloadT<=0)ammo[prefs.weapon]=WEAPONS[prefs.weapon].mag;}if(S.fly!=null)flyStep(dt);else update(dt);}
+  camera(S.paused?0:dt);aim.x=innerWidth/2;aim.y=innerHeight/2;if(!S.paused&&!S.over&&!S.cine&&S.fly==null)fire();render3(t);overlay(S.paused?0:dt);hudStory();}
 function forget(a){const t=sprites.get(a);if(t&&gl){gl.deleteTexture(t);sprites.delete(a);}}
 return{tap,down,drag,release,start,stop,frame,forget,saved,resume,again(){if(S&&!S.won&&saved())resume();else start(0);},get on(){return on},pause(v){loose();if(S)S.paused=v;},get state(){return S}};
 })();
