@@ -772,9 +772,22 @@ function resume(){const k=saved();if(k)start(k.gate,k);}
 function stop(){loose();on=false;S=null;glc.hidden=true;$('hud').classList.remove('cine');}
 function resize3(){const r=Math.min(1.5,devicePixelRatio||1);W2=Math.round(innerWidth*r);H2=Math.round(innerHeight*r);glc.width=W2;glc.height=H2;}
 addEventListener('resize',()=>{if(on)resize3();});
+/* bakış: küçük itişte ince ayar, sona doğru hızlanır; nişan zombiye yakınken yavaşlar ve ona doğru kayar */
+const SENS={dusuk:.65,orta:1,yuksek:1.6};
+function steer(dt,t){let x=0,y=0;if(t){const m=Math.hypot(t.x,t.y);if(m>.12){const u=Math.min(1,(m-.12)/.88),k=(.25*u+.75*u*u*u)/m;x=t.x*k;y=t.y*k;}}
+  const W=innerWidth,H=innerHeight,asp=W/H,fov=clamp(2*Math.atan(Math.tan(27*Math.PI/180)/asp),58*Math.PI/180,84*Math.PI/180),focal=H/2/Math.tan(fov/2);
+  let near=null,best=1e9;if(VP)for(const o of visibleZ()){const dx=o.p.x-W/2,ty=o.p.feet-o.p.h*.65,dy=ty-H/2;
+    if(Math.abs(dx)<Math.max(48,o.p.w*.4+28)&&Math.abs(dy)<o.p.h*.5+50&&Math.abs(dx)<best){best=Math.abs(dx);near={dx,dy,w:o.p.w,h:o.p.h};}}
+  const sens=SENS[prefs.sens]||1,slow=near?.55:1;
+  yawC+=x*1.7*sens*slow*dt;userPitch-=y*.85*sens*slow*dt;
+  /* yapışma: çubuk sonuna kadar itilirse bırakır */
+  if(near&&(!t||Math.hypot(t.x,t.y)<.8)){const k=Math.min(1,dt*(t?3:5));
+    if(Math.abs(near.dx)>near.w*.1)yawC+=Math.atan(near.dx/focal)*k;
+    if(Math.abs(near.dy)>near.h*.18)userPitch-=Math.atan(near.dy/focal)*k*.7;}
+  yawC=wrap(yawC);userPitch=clamp(userPitch,-.55,.5);}
 function camera(dt){const ahead=point(Math.min(END+HALF,S.s+2.4),0),base=point(S.s,0),auto=S.cine||S.door>0,t=sticks.look;
   if(auto)yawC+=wrap(headingAt(S.s)-yawC)*Math.min(1,dt*4.5);
-  else if(t&&!S.over){const curve=v=>v*(.35+.65*Math.abs(v));yawC=wrap(yawC+curve(t.x)*2.7*dt);userPitch=clamp(userPitch-curve(t.y)*1.3*dt,-.55,.5);}
+  else if(!S.over&&dt>0)steer(dt,t);
   if(auto)userPitch-=userPitch*Math.min(1,dt*3);
   pitch+=((ahead[1]-base[1])*.16-.04+userPitch-pitch)*Math.min(1,dt*10);
   S.moving=Math.max(0,S.moving-dt);const bob=S.moving>0||S.door>0?Math.abs(Math.sin(S.step*.9))*.05:0;
