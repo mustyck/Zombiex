@@ -37,33 +37,20 @@ GATES.push({legs:[[0,8,0],[0,10,3.6],[0,26,0],[1,20,0],[0,11,0]],stops:[2.5,20,2
    fix: duraklardaki zombiler (0,1,2 çeşit, 3 patron, 'don' donmuş, 'tuk' tüküren, 'kol' kolu uzayan) */
 const ME='Kahraman';
 GATES.push(
- {legs:[[0,14,0],[0,16,0],[1,12,0]],stops:[15,30],fix:[[0,0,0],[3]],make:makeEmergency,open:true,sp:1.2,amb:[.24,.26,.29],boss:{bi:2,name:'ENFEKTE GÜVENLİK GÖREVLİSİ',hp:900},
-  ev:[{s:0,lines:[['','Yanan şehir arkasında. Zombi hırıltıları yaklaşıyor…',{dark:1,sfx:'groan'}],['','Nefes nefese Şehir Hastanesi\'nin kapısına koştu, içeri daldı.',{dark:1,sfx:'breath'}],
-        ['','Kapıyı kapatıp sırtını dayadı.',{look:Math.PI,sfx:'bang'}],['','Dışarıdan tırmalama sesleri…',{look:Math.PI,sfx:'scratch'}],['','İçeride sessizlik. Uzaktan bir inleme.',{sfx:'groan'}],[ME,'Silah tamam. Devam.',{sfx:'reload'}]]},
-     {s:6,lines:[['','Danışma bankosunun arkasında bir güvenlik görevlisinin cesedi…',{look:-1.1}],['','Üzerinde bir anahtar kartı ve telsiz.',{look:-1.1}],['TELSİZ','“Acil çıkış… kilitli…” Sonrası yalnız cızırtı.',{look:-1.1,sfx:'radio'}]]},
-     {s:14,lines:[['','Acil servis koridoru. Devrilmiş sedyeler…'],[ME,'Yalnız değilim. Sessiz olmalıyım… bıçak iş görür.',{sfx:'groan'}]]},
-     {s:24,lines:[['','Koridorun sonunda bir eczane.',{look:1.15}],['','İlk yardım çantası, ağrı kesici, bandaj.',{look:1.15,sfx:'reload',do:'heal'}],
-        ['NOT','“Acil çıkış kapısı elektrikli. Jeneratör çalışmıyor.”',{look:1.15}],['NOT','“Anahtar güvenlik odasında. Güvenlik odası acil servisin sonunda.”',{look:1.15}]]},
-     {s:30,lines:[['','Güvenlik odasının önünde, elinde copuyla biri duruyor…'],['',"Güvenlik görevlisi dönüşmüş!",{sfx:'roar'}]]},
-     {s:38,lines:[[ME,'Anahtar bende. Acil çıkış kapısı açıldı.',{sfx:'reload'}]]}]},
- {legs:[[0,36,0]],stops:[9,23],fix:[[1,'tuk'],[0,'kol',2]],make:makeLab,open:true,sp:1.2,amb:[.2,.27,.23],
-  ev:[{s:0,lines:[['','Laboratuvar koridoru. Deney kafesleri…']]},
-     {s:5,lines:[['','Kilitli kafeslerde mutasyona uğramış zombiler.',{look:-.8,sfx:'groan'}],[ME,'Bunlar ne yapmış burada…',{look:.8}],['','Kafeslerden biri açık. İçindeki kaçmış!',{sfx:'roar'}]]},
-     {s:32,lines:[['','Servis kapısı açık. Başka yol yok.'],[ME,'Karşıda morg… Mecbur oradan geçeceğim.']]}]},
- {legs:[[0,22,0],[1,16,0]],stops:[10,28],fix:[['don','don',0],[0,0,'tuk']],make:makeMorgue,open:true,sp:1.2,amb:[.1,.17,.3],
-  ev:[{s:0,lines:[['','Morg koridoru. Hastanenin en soğuk, en karanlık yeri.',{sfx:'wind'}]]},
-     {s:5,lines:[['','Soğuk hava deposunun kapısı aralık. İçeriden buz gibi hava çıkıyor.',{look:-1,sfx:'wind'}],[ME,'Görevli… donmuş. Kıpırdamadan geçebilir miyim?']]},
-     {s:18,lines:[['','Arka çıkış kapısı açık. Ama dışarısı zombi sürüsü.',{sfx:'groan'}],[ME,'Buradan çıkamam. Başka bir yol bulmalıyım.'],['','Sağda bir kapı: “YAN ÇIKIŞ”.',{look:1.4}]]},
-     {s:36,lines:[['','Yan çıkıştan sonrası idari bölüm. Kapı açık.']]}]},
- {legs:[[0,18,0],[0,14,0],[0,14,0]],stops:[8,30],fix:[[0,2,0],[2,'tuk','kol',0]],make:makeAdmin,open:true,sp:1.1,amb:[.25,.24,.22],
-  ev:[{s:0,lines:[['','İdari koridor. Ofisler, toplantı odaları.'],[ME,'Takım elbiseliler… eski yöneticiler. Dikkat.',{sfx:'groan'}]]},
-     {s:18,lines:[['','Güvenlik merkezi açık. Ekranlar çalışıyor.',{look:1.35,sfx:'radio'}],['KAMERA','Ana giriş: zombi dolu. Arka bahçe: zombi dolu.',{look:1.35}],['KAMERA','Yan taraftaki küçük “PERSONEL ÇIKIŞI” açık görünüyor.',{look:1.35}],[ME,'Oraya koridorun sonundan gidiliyor. Hadi.']]},
-     {s:42,lines:[['','Personel çıkışı. Dışarıda yan bahçe görünüyor… ve zombiler.'],[ME,'Buradan çıkabilirim. Ama önce onları atlatmalıyım. Şarjör dolu mu?',{sfx:'reload',do:'heal'}],[ME,'Sadece bir adım daha.']]}]},
+ {legs:[[0,14,0],[0,16,0],[1,14,0]],link:true,stops:[15,30],fix:[[0,0,0],[3]],make:makeEmergency,open:true,sp:1.2,amb:[.24,.26,.29],boss:{bi:2,name:'ENFEKTE GÜVENLİK GÖREVLİSİ',hp:900},
+  ev:[{s:0,lines:[['','Kahraman hastaneye sığındı. Kapıyı arkasından kapattı.',{look:Math.PI,sfx:'scratch'}]]},
+     {s:6,lines:[['TELSİZ','“Acil çıkış… kilitli…”',{look:-1.1,sfx:'radio'}]]},
+     {s:24,lines:[['NOT','“Acil çıkışın anahtarı güvenlik odasında.”',{look:1.15,sfx:'reload',do:'heal'}]]},
+     {s:38,lines:[[ME,'Anahtar bende. Acil çıkış açıldı.',{sfx:'reload'}]]}]},
+ {legs:[[0,36,0]],link:true,stops:[9,23],fix:[[1,'tuk'],[0,'kol',2]],make:makeLab,open:true,sp:1.2,amb:[.2,.27,.23],
+  ev:[{s:5,lines:[[ME,'Kafeslerden biri açık!',{sfx:'roar'}]]}]},
+ {legs:[[0,22,0],[1,16,0]],link:true,stops:[10,26],fix:[['don','don',0],[0,0,'tuk']],make:makeMorgue,open:true,sp:1.2,amb:[.1,.17,.3],
+  ev:[{s:18,lines:[[ME,'Arka kapının önü zombi dolu. Yan çıkıştan gitmeliyim.',{sfx:'groan'}]]}]},
+ {legs:[[0,18,0],[0,14,0],[0,14,0]],link:true,stops:[8,30],fix:[[0,2,0],[2,'tuk','kol',0]],make:makeAdmin,open:true,sp:1.1,amb:[.25,.24,.22],
+  ev:[{s:18,lines:[['KAMERA','“Personel çıkışı” açık görünüyor.',{look:1.35,sfx:'radio'}]]}]},
  {legs:[[0,34,0]],stops:[6,18],fix:[[0,1,0,0],[3]],make:makeGarden,open:true,out:true,rain:true,sp:2.2,boss:{bi:3,name:'BAHÇE CANAVARI',hp:2600},
-  ev:[{s:0,lines:[['','Hastanenin yan bahçesi. Çitler, ambulanslar, devrilmiş konteynerler.'],[ME,'Yan kapı karşıda.']]},
-     {s:16,lines:[['','Yer sarsılıyor…',{sfx:'bang'}],[ME,'Bu diğerleri gibi değil!',{sfx:'roar'}]]},
-     {s:28,lines:[[ME,'Hastaneden çıktım. Ama şimdi… nereye?'],['','Uzakta bir helikopter sesi.',{sfx:'heli'}],[ME,'Ordu gelmiş. Onlara ulaşmalıyım!',{sfx:'heli'}]]},
-     {s:33.4,lines:[['','Yan kapının önünde devasa bir gölge…',{do:'giant',sfx:'bang'}],['','Yavaş. Ama çok güçlü. Seni gördü.',{sfx:'roar'}],[ME,'KOŞ!',{do:'run',sfx:'breath'}],['','Arkasında hastane, önünde şehir. Artık özgür… şimdilik.',{dark:1,sfx:'heli'}]]}]});
+  ev:[{s:28,lines:[[ME,'Helikopter! Ordu gelmiş, onlara ulaşmalıyım.',{sfx:'heli'}]]},
+     {s:33.4,lines:[['','Arkanda dev bir gölge…',{look:Math.PI,do:'giant',sfx:'roar'}],[ME,'KOŞ!',{do:'run',sfx:'breath'}]]}]});
 const SFX={bang:()=>{burst(.35,260,1);tone(90,40,.35,.5,'sine')},scratch:()=>{for(let i=0;i<5;i++)setTimeout(()=>burst(.16,3200,.18,'highpass'),i*230)},
   breath:()=>{for(let i=0;i<3;i++)setTimeout(()=>burst(.28,800,.22),i*520)},radio:()=>{burst(1.1,2600,.22,'highpass');setTimeout(()=>tone(900,880,.12,.15,'square'),200)},
   wind:()=>burst(1.6,420,.35),reload:()=>SND.reload(),groan:()=>voice('inle',true),roar:()=>voice('kukre',true),
@@ -72,7 +59,7 @@ const SFX={bang:()=>{burst(.35,260,1);tone(90,40,.35,.5,'sine')},scratch:()=>{fo
 function line(){const C=S.cine,l=C.lines[C.i];C.t=0;C.o=l[2]||{};C.who=l[0];C.text=l[1];C.dur=2.2+l[1].length*.055;
   if(C.o.sfx)SFX[C.o.sfx]();
   if(C.o.do==='heal'){S.hp=100;floats.push({x:innerWidth/2,y:innerHeight*.45,s:'CAN YENİLENDİ',c:'#8ee03c',t:1.6});}
-  if(C.o.do==='giant'){const p=point(END+6,0);S.props.push({t:3,bi:4,x:p[0],z:p[2],h:4.8,walk:.35,tint:[.16,.12,.14]});}}
+  if(C.o.do==='giant'){const p=point(END-9.5,0);S.props.push({t:3,bi:4,x:p[0],z:p[2],h:4.8,walk:-.7,tint:[.8,.62,.62]});torches.push([p[0],3.5,p[2]-2.5]);}}
 function play(lines){S.cine={lines,i:0};S.shots=[];lock=null;$('hud').classList.add('cine');line();}
 function nextLine(){const C=S.cine;if(!C)return;if(++C.i<C.lines.length)line();else endCine();}
 function endCine(){S.cine=null;$('hud').classList.remove('cine');}
@@ -88,7 +75,7 @@ function cineDraw(W,H){const C=S.cine,o=C.o;
   for(const w of words){const t=rows[rows.length-1]?rows[rows.length-1]+' '+w:w;if(c.measureText(t).width>W-40&&rows[rows.length-1])rows.push(w);else rows[rows.length-1]=t;}
   const h=rows.length*24+(C.who?22:0)+18,y=H*.84-h-8;c.fillStyle='rgba(0,0,0,.72)';c.fillRect(10,y,W-20,h);let ty=y+24;
   if(C.who){c.font='900 13px system-ui';c.fillStyle='#ffd21f';c.fillText(C.who.toUpperCase(),W/2,ty-4);ty+=22;c.font='600 17px system-ui';}
-  c.fillStyle='#fff';const n=Math.floor(C.t*55);let used=0;for(const r of rows){c.fillText(r.slice(0,Math.max(0,n-used)),W/2,ty);used+=r.length;ty+=24;}}
+  c.fillStyle='#fff';for(const r of rows){c.fillText(r,W/2,ty);ty+=24;}}
 
 /* ---------- hastane mekânları ---------- */
 /* dikdörtgenlerden iç mekân: zemin, tavan, duvarlar kendiliğinden */
@@ -104,28 +91,31 @@ function ward(rects,holes,H){const uniq=k=>[...new Set(rects.flatMap(r=>[r[k],r[
 function plate(m,x,z,yaw,w,y0,y1){const [rx,rz]=DIR[(yaw+1)%4],P=(u,y)=>[x+rx*u,y,z+rz*u];card(m,P(-w/2,y0),P(w/2,y0),P(w/2,y1),P(-w/2,y1));}
 /* kuzeye yürürken geçilen açık kapı (kx: kapı ekseni) */
 function gateway(kx,z,x0,x1,H,sign){wl('wwall',x0,z,kx-1,z,0,H);wl('wwall',kx+1,z,x1,z,0,H);wl('wwall',kx-1,z,kx+1,z,2.5,H);for(const d of [-1,1])box('steel',kx+d-.07,kx+d+.07,0,2.5,z-.08,z+.08);if(sign)plate(sign,kx,z+.09,0,1.8,2.55,3.2);}
-function floorMess(x0,x1,z0,z1,n,seed){for(let i=0;i<n;i++){const x=x0+hash(i,seed)*(x1-x0),z=z0+hash(i,seed+3)*(z1-z0),w=.08+hash(i,seed+5)*.16;up(i%3?'blood':'paper',x-w,x+w,z-w*.7,z+w*.7,.012+i*.0003);}}
+function floorMess(x0,x1,z0,z1,n,seed){for(let i=0;i<n;i++){const x=x0+hash(i,seed)*(x1-x0),z=z0+hash(i,seed+3)*(z1-z0),w=.18+hash(i,seed+5)*.34,y=.012+i*.0003;
+    card('blood',[x-w,y,z+w],[x+w,y,z+w],[x+w,y,z-w],[x-w,y,z-w]);}}
+/* yerde yatan görevli */
+function body(x,z){S.props.push({t:0,id:22,x,z,h:1.8,lie:true,tint:[.85,.8,.8]});}
 function bed(x,z,tip){if(tip){box('steel',x-.3,x+.3,0,.9,z-1,z-.9);box('wdoor',x-.28,x+.28,0,.75,z-.9,z+.9);return;}box('steel',x-.45,x+.45,.55,.65,z-1,z+1);box('wdoor',x-.4,x+.4,.65,.78,z-.95,z+.95);for(const a of [-.4,.4])for(const b of [-.9,.9])box('steel',x+a-.03,x+a+.03,0,.55,z+b-.03,z+b+.03);}
 function chair(x,z){box('steel',x-.35,x+.35,.12,.22,z-.3,z+.3);box('seat',x-.35,x+.35,.22,.75,z+.2,z+.3);for(const d of [-.42,.36])box('tire',x+d,x+d+.06,0,.5,z-.28,z+.22);}
 function lampsAt(x,z0,z1,H){for(let z=z1-2;z>z0+1;z-=4.5){card('lamp',[x-.16,H-.02,z+.7],[x+.16,H-.02,z+.7],[x+.16,H-.02,z-.7],[x-.16,H-.02,z-.7]);torches.push([x,H-.5,z]);}}
 
-function makeEmergency(){const H=3.6;ward([[-7,7,-16,3],[-2.5,2.5,-32,-16],[-2.5,14,-32,-27],[1,8,-27,-20]],[[0,1,-27,3,6.6]],H);
+function makeEmergency(){const H=3.6;ward([[-7,7,-16,3],[-2.5,2.5,-32,-16],[-2.5,11,-32,-27],[1,8,-27,-20]],[[0,1,-27,3,6.6],[1,0,11,-32,-27]],H);
   gateway(0,3,-7,7,H);box('glass',-.98,.98,0,2.5,3,3.05);plate('sign7',0,2.9,2,2,2.6,3.5);
-  box('car1',-5,-2.6,0,1.05,-7.6,-6.9);box('conc',-5.1,-2.5,1.05,1.12,-7.7,-6.8);box('army',-4.4,-3.2,0,.28,-8.9,-8.2);box('conc',-3.2,-2.9,0,.26,-8.75,-8.45);box('redlamp',-3.9,-3.75,.29,.31,-8.5,-8.35);
-  chair(3,-4);chair(-2.2,-12);box('steel',3.9,4.6,0,.25,-9,-7.8);floorMess(-6,6,-15,0,26,3);gateway(0,-16,-7,7,H,'sign16');
+  box('car1',-5,-2.6,0,1.05,-7.6,-6.9);box('conc',-5.1,-2.5,1.05,1.12,-7.7,-6.8);body(-3.4,-9.2);floorMess(-4.6,-2,-10,-8.4,6,7);
+  chair(3,-4);chair(-2.2,-12);floorMess(-6,6,-15,0,26,3);gateway(0,-16,-7,7,H,'sign16');
   bed(-1.8,-19.5);bed(1.6,-23,true);bed(-1.8,-26,true);floorMess(-2,2,-31,-17,18,11);
   /* eczane: sağda açık kapılı oda */
   shelves([4,6.6],-26.6,-21);plate('sign17',4.8,-26.94,0,2.6,2.6,3.4);plate('sign17',7.9,-23.5,1,2.6,2.2,3);
-  plate('sign18',13.95,-29.5,1,2,2.5,3.2);box('steel',13.85,13.95,0,2.4,-30.3,-28.7);card('redlamp',[13.84,2,-29.6],[13.84,2,-29.4],[13.84,2.2,-29.4],[13.84,2.2,-29.6]);
-  lampsAt(0,-16,3,H);lampsAt(-4,-16,3,H);lampsAt(4,-16,3,H);lampsAt(0,-32,-16,H);lampsAt(4.5,-27,-19,H);for(const x of [5,10]){torches.push([x,3,-29.5]);card('lamp',[x-.6,H-.02,-29.35],[x+.6,H-.02,-29.35],[x+.6,H-.02,-29.65],[x-.6,H-.02,-29.65]);}door=null;}
+  plate('sign18',8.5,-31.93,0,1.8,2.5,3.2);box('steel',7.8,9.2,0,2.4,-32,-31.92);plate('sign25',10.94,-30,1,1.8,2.55,3.2);
+  lampsAt(0,-16,3,H);lampsAt(-4,-16,3,H);lampsAt(4,-16,3,H);lampsAt(0,-32,-16,H);lampsAt(4.5,-27,-19,H);for(const x of [5,9]){torches.push([x,3,-29.5]);card('lamp',[x-.6,H-.02,-29.35],[x+.6,H-.02,-29.35],[x+.6,H-.02,-29.65],[x-.6,H-.02,-29.65]);}door=null;}
 function cage(x,z,open,art){const w=.8,d=.9;for(let u=-d;u<=d+.01;u+=.3)for(const xx of x<0?[x+w]:[x-w]){if(open&&Math.abs(u)<.5)continue;box('steel',xx-.02,xx+.02,0,2.4,z+u-.02,z+u+.02);}
   for(const zz of [z-d,z+d])for(let u=-w;u<=w+.01;u+=.4)box('steel',x+u-.02,x+u+.02,0,2.4,zz-.02,zz+.02);box('iron',x-w,x+w,2.4,2.5,z-d,z+d);
   if(!open)S.props.push({t:art%3,id:art,x,z,h:1.75,tint:[.8,1.15,.75]});}
-function makeLab(){const H=3.6;ward([[-4,4,-38,3]],null,H);wl('wwall',4,3,-4,3,0,.01);
+function makeLab(){const H=3.6;ward([[-4,4,-33,3]],[[0,1,3,-4,4],[0,-1,-33,-4,4]],H);gateway(0,3,-4.5,4.5,H);
   for(let z=-6,n=0;z>-34;z-=4,n++){cage(-3.1,z,false,n*3+1);cage(3.1,z-1,n===3,n*5+2);}
   for(const z of [-2,-15.5,-27]){box('steel',-3.9,-3,.8,.9,z-1,z+1);box('car1',-3.6,-3.4,.9,1.25,z-.4,z-.2);box('army',-3.5,-3.35,.9,1.15,z+.2,z+.4);}
-  floorMess(-2.5,2.5,-34,0,22,23);gateway(0,-36,-4,4,H,'sign19');lampsAt(0,-38,3,H);lampsAt(-2.4,-38,3,H);door=null;}
-function makeMorgue(){const H=3.4;ward([[-3,3,-30,3],[-3,18,-25,-19]],[[0,-1,-30,-1.2,1.2]],H);
+  floorMess(-2.5,2.5,-34,0,22,23);plate('sign19',0,-32.93,0,1.8,2.55,3.2);lampsAt(0,-33,3,H);lampsAt(-2.4,-33,3,H);door=null;}
+function makeMorgue(){const H=3.4;ward([[-3,3,-30,3],[-3,13,-25,-19]],[[0,1,3,-3,3],[0,-1,-30,-1.2,1.2],[1,0,13,-25,-19]],H);gateway(0,3,-4.5,4.5,H);
   /* çekmeceli soğutucu dolaplar */
   for(let z=-1;z>-18;z-=1.15)for(let y=.15;y<2.4;y+=.75){box('steel',2.72,3,y,y+.68,z-1.05,z);box('iron',2.69,2.72,y+.3,y+.36,z-.7,z-.35);}
   /* soğuk hava deposu: aralık kapı ve buz */
@@ -136,28 +126,28 @@ function makeMorgue(){const H=3.4;ward([[-3,3,-30,3],[-3,18,-25,-19]],[[0,-1,-30
   for(let i=0;i<11;i++)S.props.push({t:i%3,id:i*7+3,x:-2.6+hash(i,1)*5.2,z:-31-hash(i,2)*3.6,h:1.75,tint:[.6,.7,.9],sway:1});
   torches.push([0,2.6,-33]);
   plate('sign21',2.95,-22,1,2.2,2.5,3.2);plate('sign21',1.4,-24.95,0,2,2.2,2.9);floorMess(-2,2,-28,0,16,31);
-  lampsAt(0,-30,3,H);for(const x of [5,10,15]){torches.push([x,2.9,-22]);card('lamp',[x-.6,H-.02,-21.85],[x+.6,H-.02,-21.85],[x+.6,H-.02,-22.15],[x-.6,H-.02,-22.15]);}
-  plate('sign22',17.95,-22,1,2.4,2.4,3.1);door=null;}
-function makeAdmin(){const H=3.4;ward([[-2.5,2.5,-50,3],[2.5,8,-23,-13]],[[1,0,2.5,-23,-13],[-1,0,2.5,-23,-13]],H);
+  lampsAt(0,-30,3,H);for(const x of [5,10]){torches.push([x,2.9,-22]);card('lamp',[x-.6,H-.02,-21.85],[x+.6,H-.02,-21.85],[x+.6,H-.02,-22.15],[x-.6,H-.02,-22.15]);}
+  plate('sign22',12.94,-22,1,2,2.55,3.2);door=null;}
+function makeAdmin(){const H=3.4;ward([[-2.5,2.5,-43,3],[2.5,8,-23,-13]],[[1,0,2.5,-23,-13],[-1,0,2.5,-23,-13],[0,1,3,-2.5,2.5],[0,-1,-43,-2.5,2.5]],H);gateway(0,3,-4.5,4.5,H);
   for(let z=-4,n=0;z>-42;z-=6,n++){for(const s of [-1,1]){if(s>0&&z<=-12&&z>=-24)continue;const x=s*2.46;box('steel',x-.05,x+.05,0,2.35,z-.75,z+.75);box('wdoor',x-.07,x+.07,0,2.25,z-.65,z+.65);card('glass',[x-s*.09,1.3,z-.4],[x-s*.09,1.3,z+.4],[x-s*.09,1.9,z+.4],[x-s*.09,1.9,z-.4]);}}
   /* güvenlik merkezi: ekran duvarı */
   for(let z=-22.4,i=0;z<-15;z+=2.2,i++)for(const y of [.95,2.05])card('screen'+(i+(y>1?2:0))%4,[7.95,y,z],[7.95,y,z+2],[7.95,y+1,z+2],[7.95,y+1,z]);
   box('car1',5.9,6.9,0,.85,-21.5,-14.5);box('steel',5,5.6,0,.5,-18.4,-17.6);plate('sign23',2.45,-12.6,1,1.8,2.45,3.05);torches.push([5.5,2.6,-18],[7,2,-15]);
-  floorMess(-2,2,-46,0,26,41);gateway(0,-46,-2.5,2.5,H,'sign24');lampsAt(0,-50,3,H);door=null;}
+  floorMess(-2,2,-40,0,26,41);plate('sign24',0,-42.93,0,1.8,2.55,3.2);lampsAt(0,-43,3,H);door=null;}
 function makeGarden(){area(-9,9,-48,3);ground('pave',-9,9,-48,3);up('asphalt',-1.6,1.6,-48,3,.008,3);
   const fence=(x0,z0,x1,z1)=>{for(let i=0,n=Math.ceil(Math.hypot(x1-x0,z1-z0)/2.4);i<n;i++){const a=i/n,b=(i+1)/n,P=(k,y)=>[x0+(x1-x0)*k,y,z0+(z1-z0)*k];card('fence',P(a,0),P(b,0),P(b,2.2),P(a,2.2));}};
   fence(-9,3,-9,-34);fence(9,-34,9,3);fence(-9,-34,-1.3,-34);fence(1.3,-34,9,-34);for(const x of [-1.3,1.3])box('steel',x-.09,x+.09,0,2.5,-34.1,-33.9);plate('sign1',0,-34,0,1.8,2.5,3.2);
   /* arkada hastane */
-  hospital(5,11);ambulance(-5.5,-9);ambulance(5.6,-22);
-  for(const [x,z] of [[5,-7],[-4.2,-17],[-6,-28],[6.4,-31]]){box('army',x-.9,x+.9,0,.9,z-.55,z+.55);box('iron',x-.95,x+.95,.9,1,z-.6,z+.6);for(let i=0;i<6;i++){const a=x-1.6+hash(i,x+9)*3,b=z+.9+hash(i,z+50)*.8;box(i%2?'burnt':'paper',a-.1,a+.1,0,.12,b-.1,b+.1);}}
+  hospital(3,11,-1);ambulance(-5.5,-9);ambulance(5.6,-22);
+  for(const [x,z] of [[5,-7],[-4.2,-17],[-6,-28],[6.4,-31]]){box('army',x-.9,x+.9,0,.9,z-.55,z+.55);box('iron',x-.95,x+.95,.9,1,z-.6,z+.6);}
   for(const [x,z,k] of [[-7.5,-5,-1],[7.5,-16,1],[-7.5,-27,-1]])streetLamp(x,z,k);fires.push([-6,1.3,-17],[6,1,-31]);
   /* yan kapının ötesi: şehir */
   for(let i=0;i<7;i++){const x=-14+i*4,h=6+hash(i,2)*7;wl('brick',x,-48,x+4,-48,0,h,3);for(let y=1;y<h-1;y+=2.4)card(hash(i,y)>.6?'windowlit':'glass',[x+1,y,-47.95],[x+2.4,y,-47.95],[x+2.4,y+1.3,-47.95],[x+1,y+1.3,-47.95]);}
   fires.push([-3,.8,-45],[5,.6,-42]);door=null;}
-function hospitalMaterials(flat){const M=c=>({c,n:flat});mat.blood=M(flatColor(84,8,10));mat.paper=M(flatColor(190,186,172));mat.ice=M(flatColor(140,190,225));
+function hospitalMaterials(flat){const M=c=>({c,n:flat});mat.blood=M(panel(128,128,g=>{g.fillStyle='#4e0608';for(let i=0;i<22;i++){const a=hash(i,1)*TAU,d=i<6?hash(i,2)*18:22+hash(i,2)*36,r=i<6?20+hash(i,3)*14:2+hash(i,4)*7;g.beginPath();g.arc(64+Math.cos(a)*d,64+Math.sin(a)*d,r,0,TAU);g.fill();}}));mat.paper=M(flatColor(190,186,172));mat.ice=M(flatColor(140,190,225));
   const plateM=(bg,a,b)=>M(sign(bg,g=>{g.font='900 34px system-ui';if(b){g.fillText(a,128,48);g.fillText(b,128,92);}else g.fillText(a,128,66);}));
   mat.sign16=plateM('#8a1c1c','ACİL SERVİS');mat.sign17=plateM('#17733a','ECZANE','✚');mat.sign18=plateM('#2a2d33','GÜVENLİK','ODASI');mat.sign19=plateM('#2a2d33','SERVİS','KAPISI');
-  mat.sign20=plateM('#143c8c','SOĞUK HAVA','DEPOSU');mat.sign21=plateM('#17733a','YAN ÇIKIŞ','➜');mat.sign22=plateM('#143c8c','İDARİ','BÖLÜM');mat.sign23=plateM('#143c8c','GÜVENLİK','MERKEZİ');mat.sign24=plateM('#17733a','PERSONEL','ÇIKIŞI');
+  mat.sign20=plateM('#143c8c','SOĞUK HAVA','DEPOSU');mat.sign21=plateM('#17733a','YAN ÇIKIŞ','➜');mat.sign22=plateM('#143c8c','İDARİ','BÖLÜM');mat.sign23=plateM('#143c8c','GÜVENLİK','MERKEZİ');mat.sign24=plateM('#17733a','PERSONEL','ÇIKIŞI');mat.sign25=plateM('#8a1c1c','ACİL','ÇIKIŞ');
   ['ANA GİRİŞ','ARKA BAHÇE','KORİDOR 4','PERSONEL ÇIKIŞI'].forEach((t,k)=>mat['screen'+k]=M(panel(256,128,g=>{g.fillStyle=k===3?'#1d3a24':'#16242c';g.fillRect(0,0,256,128);
     g.strokeStyle='#3c5560';g.lineWidth=5;g.strokeRect(3,3,250,122);if(k<3)for(let i=0;i<14;i++){const x=20+hash(i,k)*215,y=45+hash(i,k+4)*45;g.fillStyle='#8fae9a';g.beginPath();g.arc(x,y,7,0,TAU);g.fill();g.fillRect(x-7,y+7,14,26);}
     else{g.strokeStyle='#8ee03c';g.lineWidth=6;g.strokeRect(95,38,60,80);}g.fillStyle='#fff';g.font='800 20px system-ui';g.fillText(t,10,28);})));}
@@ -299,7 +289,7 @@ function pad(x,z,y,open){const h=HALF,c=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]
   for(let d=0;d<4;d++)if(!open.includes(d))wall(c[d],c[(d+1)%4],y,y);}
 function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=0;torches.length=0;fires.length=0;
   for(const k of cars)for(const m of [...k.ok,...k.dead])gl.deleteBuffer(m.b);cars.length=0;if(S)S.props=[];
-  if(GATES[gate].make){GATES[gate].make();return upload();}
+  if(GATES[gate].make){GATES[gate].make();if(GATES[gate].link)attach(GATES[gate+1].make);return upload();}
   if(GATES[gate].hall){buildHall();return upload();}
   legs.forEach((l,i)=>{const prev=legs[i-1],open=[LEGS[i][0]];if(prev)open.push((LEGS[i-1][0]+2)%4);
     pad(l.x,l.z,l.y,open);
@@ -334,6 +324,15 @@ function build(){for(const m of meshes)gl.deleteBuffer(m.b);buf={};cells.length=
   const L=at(-.9),R=at(.9);door={L,R,y,dx:l.dx,dz:l.dz};
   for(const o of [-1.7,1.7]){const p=at(o*.7);const far=chapter()>0;torches.push([p[0]-l.dx*(far?.8:.25),y+(far?2.7:2.05),p[1]-l.dz*(far?.8:.25)]);}
   upload();}
+/* bir sonraki mekânı yolun sonuna (s=END noktasına) döndürüp ekler; onun s=0'ı tam buraya denk gelir */
+function attach(make){const [px,,pz]=point(END,0),[fx,fz]=DIR[LEGS[LEGS.length-1][0]],rx=-fz,rz=fx,
+    turn=(x,z)=>[rx*x-fx*z,rz*x-fz*z],move=(x,z)=>{const t=turn(x,z);return[px+t[0],pz+t[1]];},
+    keep=buf,nc=cells.length,nt=torches.length,nf=fires.length,np=S.props.length;buf={};make();const add=buf;buf=keep;
+  for(const m in add){const v=add[m];for(let i=0;i<v.length;i+=11){const a=move(v[i],v[i+2]),n=turn(v[i+3],v[i+5]),t=turn(v[i+6],v[i+8]);v[i]=a[0];v[i+2]=a[1];v[i+3]=n[0];v[i+5]=n[1];v[i+6]=t[0];v[i+8]=t[1];}
+    const o=keep[m]||(keep[m]=[]);for(const q of v)o.push(q);}
+  for(let i=nc;i<cells.length;i++){const c=cells[i],a=move(c[0],c[2]),b=move(c[1],c[3]);cells[i]=[Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])];}
+  for(const l of [torches.slice(nt),fires.slice(nf)])for(const t of l){const a=move(t[0],t[2]);t[0]=a[0];t[2]=a[1];}
+  for(const q of S.props.slice(np)){const a=move(q.x,q.z);q.x=a[0];q.z=a[1];}}
 function toMeshes(o){return Object.entries(o).map(([m,v])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return{m,b,n:v.length/11};});}
 function upload(){meshes=toMeshes(buf);}
 let door=null,dyn=null;
@@ -670,10 +669,10 @@ function makeStreet4(){clothesInside(0,4);wl('wwall',6,4,-6,4,0,3.6);
   box('car2',3.6,5.4,.9,2.5,B-1,B+1);card('windowlit',[3.9,1.3,B+1.02],[5.1,1.3,B+1.02],[5.1,2.2,B+1.02],[3.9,2.2,B+1.02]);
   card('barrier',[-3,1.1,B],[-1.2,3.6,B],[-1.45,3.8,B],[-3.2,1.3,B]);card('redlamp',[-3.1,1.35,B+.17],[-2.9,1.35,B+.17],[-2.9,1.55,B+.17],[-3.1,1.55,B+.17]);streetSign('sign7',-4.6,-46,0);torches.push([0,3,B+1]);
   forecourt(-58);door=null;}
-function hospital(Z,W){wl('conc',-W,Z,-1.4,Z,0,12,3);wl('conc',1.4,Z,W,Z,0,12,3);wl('conc',-1.4,Z,1.4,Z,2.7,12,3);
+function hospital(Z,W,f){f=f||1;wl('conc',-W,Z,-1.4,Z,0,12,3);wl('conc',1.4,Z,W,Z,0,12,3);wl('conc',-1.4,Z,1.4,Z,2.7,12,3);
   for(let y=3.4;y<11;y+=2)for(let x=-W+.5;x<W-1;x+=1.6)card(hash(x*3,y)>.35?'windowlit':'glass',[x,y,Z+.05],[x+1,y,Z+.05],[x+1,y+1.2,Z+.05],[x,y+1.2,Z+.05]);
-  card('sign7',[-2.2,2.8,Z+.9],[2.2,2.8,Z+.9],[2.2,4.6,Z+.9],[-2.2,4.6,Z+.9]);card('windowlit',[-1.4,0,Z-.3],[1.4,0,Z-.3],[1.4,2.7,Z-.3],[-1.4,2.7,Z-.3]);
-  for(const x of [-1.5,1.5])box('steel',x-.1,x+.1,0,2.7,Z-.1,Z+.9);torches.push([-3,3,Z+4],[3,3,Z+4],[0,2.4,Z+1.5]);}
+  const F=Z+.9*f,sx=2.2*f;card('sign7',[-sx,2.8,F],[sx,2.8,F],[sx,4.6,F],[-sx,4.6,F]);if(f>0)card('windowlit',[-1.4,0,Z-.3],[1.4,0,Z-.3],[1.4,2.7,Z-.3],[-1.4,2.7,Z-.3]);
+  for(const x of [-1.5,1.5])box('steel',x-.1,x+.1,0,2.7,Math.min(Z-.1*f,F),Math.max(Z-.1*f,F));torches.push([-3,3,Z+4*f],[3,3,Z+4*f],[0,2.4,Z+1.5*f]);}
 function ambulance(x,z){box('car2',x-1.1,x+1.1,.5,2.4,z-2.2,z+1);box('car2',x-1,x+1,.5,1.7,z+1,z+2.2);card('glass',[x-.85,1.15,z+2.22],[x+.85,1.15,z+2.22],[x+.85,1.65,z+2.22],[x-.85,1.65,z+2.22]);
   const X=x>0?x-1.12:x+1.12,s=x>0?-1:1;card('redlamp',[X,1.2,z+s],[X,1.2,z-s],[X,1.45,z-s],[X,1.45,z+s]);box('redlamp',x-.5,x+.5,2.4,2.55,z+.6,z+.9);
   for(const a of [-1.05,.85])for(const b of [-1.6,1.1])box('tire',x+a,x+a+.2,0,.65,z+b,z+b+.65);torches.push([x,2.8,z+1]);}
@@ -720,7 +719,7 @@ function drawQuad(a,b,c,d,col,nor,uv){const sv=buf;buf={};quad('q',a,b,c,d,1);co
   gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);draw(dyn,6,col,nor);}
 
 /* ---------- oyun ---------- */
-let on=false,S=null,eye=[0,1.6,0],camY=0,yawC=0,pitch=0,VP=null,W2=0,H2=0;
+let ambNow=null,on=false,S=null,eye=[0,1.6,0],camY=0,yawC=0,pitch=0,VP=null,W2=0,H2=0;
 /* kaldığın yer: her kısmın başında telefona yazılır */
 const SAVE='zombiex-devam';
 const saved=()=>{const k=load(SAVE,null);return k&&k.gate>=0&&k.gate<GATES.length?k:null;};
@@ -822,14 +821,16 @@ function update(dt){const d=DIFF[prefs.diff];
           /* her 5 zombiden biri özel: tüküren, zıplayan, kolu uzayan (ilk dalgada yok) */
           const nth=boss?0:++S.nth,sp=word||(!boss&&!G5.fix&&(gate||S.stop)&&nth%5===0?1+(nth/5-1)%3:0),
             hp=boss?(G5.boss?G5.boss.hp:BOSS_HP[bi]):sp===4?110:sp?80:TYPES[t].hp;
-          S.z.push({id,t:sp?0:t,sp,boss,bi,ice:sp===4?4:0,name:boss&&G5.boss?G5.boss.name:null,s:Math.min(END+.6,S.s+(boss?9:rand(6,7.2)+(i%3)*.9)),base:boss?0:(LANES[i%5]+rand(-.12,.12))*(GATES[gate].sp||1),dy:!boss&&!sp&&GATES[gate].drop&&S.s>=GATES[gate].drop&&i%2?rand(2.8,4):0,off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:boss?2.5:sp?1.2:.7,flash:0,arm:0,back:0,crouch:0,leap:0,leapt:false});
+          S.z.push({id,t:sp?0:t,sp,boss,bi,ice:sp===4?4:0,name:boss&&G5.boss?G5.boss.name:null,s:Math.min(GATES[gate].link?END-3.4:END+.6,S.s+(boss?9:rand(6,7.2)+(i%3)*.9)),base:boss?0:(LANES[i%5]+rand(-.12,.12))*(GATES[gate].sp||1),dy:!boss&&!sp&&GATES[gate].drop&&S.s>=GATES[gate].drop&&i%2?rand(2.8,4):0,off:0,hp,max:hp,ph:rand(0,TAU),dead:0,atk:boss?2.5:sp?1.2:.7,flash:0,arm:0,back:0,crouch:0,leap:0,leapt:false});
           }
         S.spawnT=2.8/d.count;}
     if(!S.queue.length&&!S.z.some(z=>!z.dead)&&!S.items.length){S.fight=false;S.stop++;S.hp=Math.min(100,S.hp+5);lock=null;S.shots=[];}}
   else if(st){S.s=Math.min(st.s,S.s+dt*2.4);if(S.s>=st.s){S.fight=true;S.queue=st.z.slice();S.spawnT=.4;st.z.slice(0,14).forEach((t,i)=>artOf({t:typeof t==='number'?t:0,bi:0,id:S.id+i}).im);if(st.z.includes(3))artOf({t:3,bi:GATES[gate].boss?GATES[gate].boss.bi:BOSSES.length-1}).im;}}
   else if(GATES[gate].look&&!S.looked&&S.s>=GATES[gate].look){S.s=GATES[gate].look;S.look+=dt;if(S.look>2.8)S.looked=true;} /* önce kapalı sola bak */
-  else if(GATES[gate].open&&S.s>=END-.4){S.door+=dt*.7;S.fade=Math.min(1,S.door);
+  else if(GATES[gate].link&&S.s>=END){S.hp=Math.min(100,S.hp+10);load3(gate+1);S.fade=0;}
+  else if(GATES[gate].open&&!GATES[gate].link&&S.s>=END-.4){S.door+=dt*.7;S.fade=Math.min(1,S.door);
     if(S.door>=1){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+10);load3(gate+1);}else end(true);}}
+  else if(GATES[gate].link)S.s=Math.min(END,S.s+dt*2.4);
   else if(!S.door&&S.s<END-(GATES[gate].hall?3.2:.4))S.s=Math.min(END-(GATES[gate].hall?3.2:.4),S.s+dt*2.4);
   else if(S.door<1){if(!S.door)SND.stage();S.door=Math.min(1,S.door+dt*.55);}
   else{S.s+=dt*1.4;if(S.s>END+1.2){if(gate<GATES.length-1){S.hp=Math.min(100,S.hp+10);load3(gate+1);}else end(true);}}
@@ -863,7 +864,7 @@ function render3(t){const out=GATES[gate].out,sky=out?SKY:[.008,.01,.016];gl.vie
   near.forEach((o,k)=>{L.set(o.p,k*3);F[k]=(GATES[gate].hall?1.7:1)*(metro?(o.i%5===3&&Math.sin(t/45)*Math.sin(t/130)>.3?.35:1):.85+.1*Math.sin(t/90+o.i*7)+.08*Math.sin(t/37+o.i*3));});
   gl.uniform3fv(loc.LC,metro?[.8,.9,1]:rails?[1,.86,.66]:[1,.66,.4]);gl.uniform3fv(loc.AMB,metro?[.2,.22,.25]:rails?(gate>=15?[.19,.2,.23]:[.13,.13,.15]):[.075,.085,.12]);gl.uniform1f(loc.emit,0);
   if(out){gl.uniform3fv(loc.LC,[1,.8,.52]);gl.uniform3fv(loc.AMB,[.26,.3,.42]);F.forEach((v,k)=>F[k]=indoor()?.7:near[k]&&near[k].i%3===1&&Math.sin(t/60+near[k].i)*Math.sin(t/170)>.25?.15:1.25);if(indoor())gl.uniform3fv(loc.AMB,[.24,.25,.28]);}
-  const amb=GATES[gate].amb;if(amb){gl.uniform3fv(loc.AMB,amb);gl.uniform3fv(loc.LC,[.85,.93,1]);F.forEach((v,k)=>F[k]=near[k]&&near[k].i%7===3&&Math.sin(t/55+near[k].i)*Math.sin(t/190)>.3?.2:1.1);}
+  const want=GATES[gate].amb;if(want){ambNow=ambNow?ambNow.map((v,k)=>v+(want[k]-v)*.05):want.slice();gl.uniform3fv(loc.AMB,ambNow);gl.uniform3fv(loc.LC,[.85,.93,1]);F.forEach((v,k)=>F[k]=near[k]&&near[k].i%7===3&&Math.sin(t/55+near[k].i)*Math.sin(t/190)>.3?.2:1.1);}
   gl.uniform3fv(loc.FOG,sky);gl.uniform1f(loc.dens,out?.045:GATES[gate].amb?.06:.085);
   gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform3fv(loc.eye,eye);gl.uniform3fv(loc.L,L);gl.uniform1fv(loc.F,F);gl.uniform1f(loc.glow,0);gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);gl.uniform1f(loc.muzzle,Math.max(0,flash)*14);gl.uniform3f(loc.TINT,1,1,1);
   for(const m of meshes){const x=mat[m.m];gl.uniform1f(loc.emit,/^(lamp|window|sign|redlamp|screen|ice)/.test(m.m)?1:0);draw(m.b,m.n,x.c,x.n);}
@@ -885,8 +886,9 @@ function render3(t){const out=GATES[gate].out,sky=out?SKY:[.008,.01,.016];gl.vie
     gl.uniform1f(loc.white,z.flash>0?1:0);gl.uniform3fv(loc.TINT,z.sp?SPECIAL[z.sp].tint:[1,1,1]);gl.uniform1f(loc.alpha,z.dead?clamp((1.4-z.dead)*1.6,0,1):1);
     drawQuad([p[0]-fx,y,p[2]-fz],[p[0]+fx,y,p[2]+fz],[p[0]+fx+cy*sway+bx,y+hh,p[2]+fz+sy*sway+bz],[p[0]-fx+cy*sway+bx,y+hh,p[2]-fz+sy*sway+bz],tx,mat.flat,[[u,v+.5],[u+.125,v+.5],[u+.125,v],[u,v]]);}
   gl.uniform1f(loc.white,0);gl.uniform1f(loc.alpha,1);
-  for(const q of S.props||[]){const a=artOf(q),tx=sprite(a);if(!tx)continue;const h=q.h*a.k,wd=h*a.ar,f=Math.floor(t/(q.walk?300:420)+(q.id||0))%8,u=f%8/8,v=(f>>3)/2,fx=cy*wd/2,fz=sy*wd/2,x=q.x+(q.sway?Math.sin(t/700+q.id)*.25:0);
-    gl.uniform3fv(loc.TINT,q.tint||[1,1,1]);drawQuad([x-fx,0,q.z-fz],[x+fx,0,q.z+fz],[x+fx,h,q.z+fz],[x-fx,h,q.z-fz],tx,mat.flat,[[u,v+.5],[u+.125,v+.5],[u+.125,v],[u,v]]);}
+  for(const q of S.props||[]){const a=artOf(q),tx=sprite(a);if(!tx)continue;const h=q.h*a.k,wd=h*a.ar,f=q.lie?0:Math.floor(t/(q.walk?300:420)+(q.id||0))%8,u=f%8/8,v=(f>>3)/2,fx=cy*wd/2,fz=sy*wd/2,x=q.x+(q.sway?Math.sin(t/700+q.id)*.25:0);
+    gl.uniform3fv(loc.TINT,q.tint||[1,1,1]);const L=q.lie?[[x-h/2,.05,q.z+wd/2],[x-h/2,.05,q.z-wd/2],[x+h/2,.05,q.z-wd/2],[x+h/2,.05,q.z+wd/2]]:[[x-fx,0,q.z-fz],[x+fx,0,q.z+fz],[x+fx,h,q.z+fz],[x-fx,h,q.z-fz]];
+    drawQuad(...L,tx,mat.flat,[[u,v+.5],[u+.125,v+.5],[u+.125,v],[u,v]]);}
   gl.uniform3f(loc.TINT,1,1,1);gl.uniform1f(loc.glow,1);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
   for(const p of chapter()?fires:torches){const s=.2+.03*Math.sin(t/60+p[0]*5);drawQuad([p[0]-cy*s,p[1]-.12,p[2]-sy*s],[p[0]+cy*s,p[1]-.12,p[2]+sy*s],[p[0]+cy*s,p[1]+.45,p[2]+sy*s],[p[0]-cy*s,p[1]+.45,p[2]-sy*s],mat.flat,mat.flat);}
   gl.depthMask(true);}
