@@ -43,6 +43,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 #ammo{position:absolute;left:8px;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;font:800 26px ui-monospace,monospace;text-shadow:0 1px 3px #000}
 #reload{font-size:14px;padding:8px 12px;background:rgba(10,16,11,.72)}
 #hurt{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 90px 30px #b00;opacity:0}
+select#chapSel{font:600 16px system-ui;padding:10px 12px;border-radius:10px;background:#14201a;color:#fff;border:1px solid #3a5a2a;width:min(320px,100%)}
 </style></head><body>
 <video id="cam" playsinline muted autoplay hidden></video>
 <canvas id="gl" hidden></canvas>
@@ -60,10 +61,10 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 
 <div class="screen" id="sMenu">
   <h1>ZOMBIE<span>X</span></h1>
-  <p class="muted">Modunu seç</p>
+  <p class="muted">Nasıl oynayacaksın?</p>
   <div class="col">
-    <button class="go" id="bStory">🏰 Hikâye Modu<br><small>Tünel, metro, raylar, vagonlar, cadde, hastane ve kaçış · tek kişi</small></button>
-    <button id="bCam">📷 Kamera Modu<br><small>Zombiler odana gelsin · 1-4 kişi</small></button>
+    <button class="go" id="bSolo">👤 Tek Kişi Oyna</button>
+    <button class="go" id="bOnline">🌐 Online Oyna<br><small>2-4 kişi, kodla</small></button>
     <button id="bHow">Nasıl oynanır?</button>
     <button id="bSound"></button>
   </div>
@@ -73,17 +74,27 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
 </div>
 <div class="screen" id="sStory" hidden>
   <h2>Hikâye Modu</h2>
-  <p class="muted">6 bölüm: Tünel, Metro, Raylar, Vagonlar, Cadde ve Hastane; her biri 5 kısım. Karakterin kendi yürür; nişanı sürükleyip zombinin üstüne getir.</p>
+  <p class="muted">7 bölüm. Sol başparmak yürütür, sağ başparmak baktırır; nişan zombinin üstüne gelince ateş eder. Sağ üstteki haritada kırmızı noktalar zombidir.</p>
   <div class="row" id="diff3"></div>
-  <div class="col"><button class="go" id="bDevam" hidden></button><button class="go" id="bStoryGo">Yeni Oyun</button><button id="bSec">Bölüm Seç</button><button data-back>Geri</button></div>
+  <div class="col"><button class="go" id="bDevam" hidden></button><button class="go" id="bStoryGo">Baştan Sona Oyna</button><button id="bSec">Bölüm Seç</button><button id="bStoryBack">Geri</button></div>
 </div>
 <div class="screen" id="sPick" hidden>
   <h2>Bölüm Seç</h2>
   <div class="col"><button id="bTunel">🏰 1. Bölüm: Tünel</button><button id="bMetro">🚇 2. Bölüm: Metro</button><button id="bRay">🛤️ 3. Bölüm: Raylar</button><button id="bVagon">🚃 4. Bölüm: Vagonlar</button><button id="bCadde">🌧️ 5. Bölüm: Cadde</button><button id="bHastane">🏥 6. Bölüm: Hastane</button><button id="bKacis">🚁 7. Bölüm: Kaçış</button><button id="bPickBack">Geri</button></div>
 </div>
-<div class="screen" id="sCam" hidden>
-  <h2>Kamera Modu</h2>
-  <div class="col"><button class="go" id="bSingle">Tek Kişi</button><button id="bCoop">Birlikte (2-4 kişi)</button><button data-back>Geri</button></div>
+<div class="screen" id="sSolo" hidden>
+  <h2>Tek Kişi</h2>
+  <div class="col">
+    <button class="go" id="bStory">🏰 Hikâye Modu<br><small>Tünelden helikopterle kaçışa, 7 bölüm</small></button>
+    <button id="bCam">📷 Kamera Modu<br><small>Zombiler odana gelsin</small></button>
+    <button data-back>Geri</button></div>
+</div>
+<div class="screen" id="sOnline" hidden>
+  <h2>Online</h2>
+  <div class="col">
+    <button class="go" id="bOnStory">🏰 Hikâye Modu<br><small>Bölümleri birlikte geçin</small></button>
+    <button id="bCoop">📷 Kamera Modu<br><small>Aynı sürüye karşı</small></button>
+    <button data-back>Geri</button></div>
 </div>
 <div class="screen" id="sHow" hidden>
   <h2>Nasıl oynanır?</h2>
@@ -100,14 +111,14 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
   <div class="col"><button class="go" id="bStart">Başla</button><button data-back>Geri</button></div>
 </div>
 <div class="screen" id="sCoop" hidden>
-  <h2>Birlikte (2-4 kişi)</h2>
-  <p class="muted">Herkes aynı zombi sürüsüne karşı savaşır, herkesin canı ayrıdır. Ölen, sonraki stage'de geri döner.</p>
+  <h2 id="coopT">Online</h2>
+  <p class="muted" id="coopP"></p>
   <div class="col">
     <button class="go" id="bHost">Oyun kur</button>
     <p class="muted">ya da arkadaşının kodunu yaz</p>
     <input id="code" maxlength="5" placeholder="KOD" autocomplete="off" autocapitalize="characters" aria-label="Oyun kodu">
     <button id="bJoin">Katıl</button>
-    <button data-back>Geri</button>
+    <button id="bCoopBack">Geri</button>
   </div>
   <p id="coopMsg" class="muted" role="status"></p>
 </div>
@@ -116,6 +127,7 @@ input{font:700 24px ui-monospace,monospace;text-align:center;text-transform:uppe
   <div class="code" id="lobCode"></div>
   <p id="lobMsg" role="status"></p>
   <div class="row" id="diff2"></div>
+  <select id="chapSel" aria-label="Bölüm"><option value="0">▶ Baştan sona</option><option value="0">1. Bölüm: Tünel</option><option value="5">2. Bölüm: Metro</option><option value="10">3. Bölüm: Raylar</option><option value="15">4. Bölüm: Vagonlar</option><option value="20">5. Bölüm: Cadde</option><option value="25">6. Bölüm: Hastane</option><option value="30">7. Bölüm: Kaçış</option></select>
   <div class="col"><button class="go" id="bGo">Başlat</button><button id="bLeave">Vazgeç</button></div>
 </div>
 <div class="screen" id="sPause" hidden>
@@ -298,7 +310,7 @@ for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{Story.r
 addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- arayüz ---------- */
-const SCREENS=['sMenu','sStory','sPick','sCam','sHow','sSingle','sCoop','sLobby','sPause','sOver'];
+const SCREENS=['sMenu','sSolo','sOnline','sStory','sPick','sHow','sSingle','sCoop','sLobby','sPause','sOver'];
 function show(id){for(const s of SCREENS)$(s).hidden=s!==id;}
 function hud(){if(!G)return;const k=prefs.weapon,w=WEAPONS[k],me=meSlot(),my=G.p[me];
   $('stageT').textContent='STAGE '+G.stage;const i=$('hp').firstChild;i.style.width=my.hp+'%';i.style.background=my.hp<30?'#e2493d':'#8ee03c';
@@ -328,10 +340,14 @@ function gameOver(){if(!running)return;$('bAgain').textContent='Tekrar oyna';$('
   let t=`Stage ${G.stage} · ${my.kills} zombi · ${my.score} puan`;
   if(squad()>1)t='Stage '+G.stage+'\n'+G.p.map((q,j)=>({q,j})).filter(o=>o.q.used).sort((a,b)=>b.q.score-a.q.score).map(({q,j},n)=>`${n+1}. ${j===me?'Sen':'Oyuncu '+(j+1)}: ${q.kills} zombi · ${q.score} puan`).join('\n');
   $('overT').textContent=t;$('overT').style.whiteSpace='pre-line';$('bAgain').hidden=role==='guest';show('sOver');}
-$('bSingle').onclick=()=>show('sSingle');$('bCoop').onclick=()=>{$('coopMsg').textContent='';show('sCoop')};$('bHow').onclick=()=>show('sHow');
+let netMode='cam';
+function coopScreen(mode){netMode=mode;$('coopMsg').textContent='';$('coopT').textContent=mode==='story'?'Online Hikâye':'Online Kamera';
+  $('coopP').textContent=mode==='story'?'Bölümleri birlikte geçersiniz; herkes kendi karakterini yürütür. Ölen, yeni kısımda geri döner.':'Herkes aynı zombi sürüsüne karşı savaşır, herkesin canı ayrıdır. Ölen, sonraki stage\'de geri döner.';show('sCoop');}
+$('bSolo').onclick=()=>show('sSolo');$('bOnline').onclick=()=>show('sOnline');$('bCam').onclick=()=>show('sSingle');$('bCoop').onclick=()=>coopScreen('cam');$('bOnStory').onclick=()=>coopScreen('story');
+$('bStoryBack').onclick=()=>show('sSolo');$('bCoopBack').onclick=()=>show('sOnline');$('bHow').onclick=()=>show('sHow');
 $('bStory').onclick=()=>{const k=Story.saved();$('bDevam').hidden=!k;$('bStoryGo').classList.toggle('go',!k);
   if(k)$('bDevam').textContent=`Devam Et · ${Math.floor(k.gate/5)+1}. bölüm ${k.gate%5+1}/5`;show('sStory');};
-$('bDevam').onclick=()=>Story.resume();$('bSec').onclick=()=>show('sPick');$('bPickBack').onclick=()=>show('sStory');$('bTunel').onclick=()=>Story.start(0);$('bCam').onclick=()=>show('sCam');$('bStoryGo').onclick=()=>Story.start(0);$('bCadde').onclick=()=>Story.start(20);$('bHastane').onclick=()=>Story.start(25);$('bKacis').onclick=()=>Story.start(30);$('bMetro').onclick=()=>Story.start(5);$('bRay').onclick=()=>Story.start(10);$('bVagon').onclick=()=>Story.start(15);
+$('bDevam').onclick=()=>Story.resume();$('bSec').onclick=()=>show('sPick');$('bPickBack').onclick=()=>show('sStory');$('bTunel').onclick=()=>Story.start(0);$('bStoryGo').onclick=()=>Story.start(0);$('bCadde').onclick=()=>Story.start(20);$('bHastane').onclick=()=>Story.start(25);$('bKacis').onclick=()=>Story.start(30);$('bMetro').onclick=()=>Story.start(5);$('bRay').onclick=()=>Story.start(10);$('bVagon').onclick=()=>Story.start(15);
 $('bSound').onclick=()=>{prefs.sound=!prefs.sound;save('zombiex-ayar',prefs);$('bSound').textContent='Ses: '+(prefs.sound?'Açık':'Kapalı');};
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>show('sMenu');
 $('bStart').onclick=async()=>{$('bStart').disabled=true;await permissions();$('bStart').disabled=false;role='solo';newGame(prefs.diff);begin();};
@@ -340,7 +356,7 @@ const SENSAD={dusuk:'Düşük',orta:'Orta',yuksek:'Yüksek'},sensYaz=()=>$('bSen
 $('bSens').onclick=()=>{const k=Object.keys(SENSAD);prefs.sens=k[(k.indexOf(prefs.sens||'orta')+1)%3];save('zombiex-ayar',prefs);sensYaz();};
 $('bResume').onclick=()=>{paused=false;Story.pause(false);show(null);};
 $('bMenu').onclick=$('bMenu2').onclick=menu;
-$('bAgain').onclick=()=>{if(Story.on){Story.again();return;}if(role==='host')startCoop(G.diff);else{newGame(G.diff);begin();}};
+$('bAgain').onclick=()=>{if(Story.on&&role==='solo'){Story.again();return;}if(role==='host')startCoop(G&&G.diff);else{newGame(G.diff);begin();}};
 $('reload').onclick=reload;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Story.on&&!$('hud').hidden)$('quit').onclick();else if(running&&role==='solo'&&!paused)$('quit').onclick();}else if(running)keepAwake();});
 
@@ -418,20 +434,20 @@ const pub=(side,o)=>{if(net.mq)net.mq.pub(topic(side),JSON.stringify(o),false);}
 const fresh=g=>!!g&&Date.now()-g.at<6000;
 const guestCount=()=>net.guests.filter(fresh).length;
 function hostPlayers(){net.guests.forEach((g,i)=>{if(G.p[i+1].used)G.p[i+1].on=fresh(g);});}
-function netClose(){net.token++;clearInterval(net.timer);if(net.mq){if(role==='host')pub('h',{t:'bye'});else if(role==='guest')pub('g',{t:'bye',id:UID});const m=net.mq;net.mq=null;setTimeout(()=>m.close(),150);}
+function netClose(){net.mode='';net.token++;clearInterval(net.timer);if(net.mq){if(role==='host')pub('h',{t:'bye'});else if(role==='guest')pub('g',{t:'bye',id:UID});const m=net.mq;net.mq=null;setTimeout(()=>m.close(),150);}
   Object.assign(net,{code:'',guests:[null,null,null],slot:0,hostAt:0,last:0,joined:false,started:false,game:0});}
 async function connect(onmsg){const token=net.token;const mq=await mqMulti(BROKERS,{onmsg:(t,pl)=>{if(token!==net.token)return;let d;try{d=JSON.parse(pl)}catch(e){return}if(d&&typeof d==='object')onmsg(t,d);}});
   if(token!==net.token){mq.close();return null;}
   if(mq.failed){$('coopMsg').textContent='Sunucuya ulaşılamadı. İnternetini kontrol et.';return null;}net.mq=mq;return mq;}
-function lobby(title,msg){$('lobT').textContent=title;$('lobCode').textContent=net.code;$('lobMsg').textContent=msg;const h=role==='host';$('diff2').hidden=$('bGo').hidden=!h;show('sLobby');}
+function lobby(title,msg){$('lobT').textContent=title;$('lobCode').textContent=net.code;$('lobMsg').textContent=msg;const h=role==='host';$('diff2').hidden=$('bGo').hidden=!h;$('chapSel').hidden=!h||netMode!=='story';show('sLobby');}
 function setBusy(b){$('bHost').disabled=$('bJoin').disabled=b;}
 const gids=()=>net.guests.map(g=>g?g.id:'');
 async function host(){netClose();role='host';setBusy(true);$('coopMsg').textContent='Bağlanıyor…';
   net.code=rnd(5);const mq=await connect(onGuest);setBusy(false);if(!mq){role='solo';return;}
   mq.sub(topic('g'));lobby('Kodu arkadaşlarına gönder','Oyuncular bekleniyor… (1/4)');$('bGo').disabled=true;
-  net.timer=setInterval(()=>{if(net.started){hostSend();return;}
-    net.guests=net.guests.map(g=>fresh(g)?g:null);pub('h',{t:'l',ids:gids()});const n=guestCount();$('bGo').disabled=!n;
-    $('lobMsg').textContent=n?`Oyuncular: ${n+1}/4. Herkes gelince Başlat'a bas.`:'Oyuncular bekleniyor… (1/4)';},160);}
+  net.timer=setInterval(()=>{if(net.started){if(netMode==='story')storySend();else hostSend();return;}
+    net.guests=net.guests.map(g=>fresh(g)?g:null);pub('h',{t:'l',ids:gids(),mode:netMode});const n=guestCount();$('bGo').disabled=!n;
+    $('lobMsg').textContent=n?`Oyuncular: ${n+1}/4. Herkes gelince Başlat'a bas.`:'Oyuncular bekleniyor… (1/4)';},140);}
 function onGuest(t,d){if(role!=='host'||!d.id)return;
   let i=net.guests.findIndex(g=>g&&g.id===d.id);
   if(d.t==='bye'){if(i>=0){net.guests[i]=null;if(net.started)note('Oyuncu '+(i+2)+' çıktı.');}return;}
@@ -440,28 +456,38 @@ function onGuest(t,d){if(role!=='host'||!d.id)return;
     if(i<0){pub('h',{t:'full',to:d.id,started:net.started});return;}
     net.guests[i]={id:d.id,at:0,lastHit:0};}
   const g=net.guests[i];g.at=Date.now();
-  if(d.t==='h'&&net.started&&G&&d.game===net.game&&d.n>g.lastHit){g.lastHit=d.n;for(const [id,dmg] of d.hits)damage(+id,+dmg||0,i+1);}}
+  if(d.t==='h'&&net.started&&G&&d.game===net.game&&d.n>g.lastHit){g.lastHit=d.n;for(const [id,dmg] of d.hits)damage(+id,+dmg||0,i+1);}
+  if(d.t==='sp'&&net.started&&netMode==='story'&&d.game===net.game&&d.n>g.lastHit){g.lastHit=d.n;Story.input(i+1,d);}}
+function storySend(){if(role!=='host'||!Story.on)return;net.guests.forEach((g,i)=>Story.presence(i+1,fresh(g)));const o=Story.snapshot();if(o)pub('h',Object.assign(o,{t:'ss',ids:gids(),seq:++net.seq,game:net.game,diff:prefs.diff,slots:net.slots}));}
 function hostSend(){if(!G||role!=='host'||!net.started)return;
   pub('h',{t:'s',ids:gids(),seq:++net.seq,game:net.game,diff:G.diff,stage:G.stage,over:G.over,banner:G.banner,left:G.queue.length+G.z.filter(z=>!z.dead).length,
     p:G.p.map(q=>[q.used?1:0,q.on?1:0,q.hp,q.score,q.kills]),
     z:G.z.map(z=>[z.id,z.t,+z.a.toFixed(3),+z.d.toFixed(2),z.hp,z.max,z.dead?1:0,z.tg])});}
 function startCoop(diff){net.started=true;net.game++;const slots=[0];net.guests.forEach((g,i)=>{if(g){g.lastHit=0;if(fresh(g))slots.push(i+1);else net.guests[i]=null;}});
+  net.slots=slots;
+  if(netMode==='story'){G=null;running=false;Story.coop('host',0,slots,+$('chapSel').value);storySend();return;}
   newGame(diff||prefs.diff,slots);begin();hostSend();}
 async function join(){const code=$('code').value.replace(/\s+/g,'').toUpperCase().replace(/İ/g,'I');
   if(code.length!==5){$('coopMsg').textContent='Kod 5 haneli olmalı.';return;}
-  const perm=permissions();netClose();role='guest';net.code=code;setBusy(true);$('coopMsg').textContent='Bağlanıyor…';
+  const perm=netMode==='cam'?permissions():Promise.resolve(audio());netClose();role='guest';net.code=code;setBusy(true);$('coopMsg').textContent='Bağlanıyor…';
   await perm;const mq=await connect(onHost);setBusy(false);if(!mq){role='solo';return;}
   mq.sub(topic('h'));const t0=Date.now();
   net.timer=setInterval(()=>{pub('g',{t:'j',id:UID});
     if(!net.joined&&Date.now()-t0>10000){netClose();role='solo';stopCamera();$('coopMsg').textContent='Bu kodla oyun bulunamadı. Kodu kuran kişi ekranı açık tutsun.';return;}
-    if(net.joined&&net.started&&running&&Date.now()-net.hostAt>5000)note('Kurucudan haber yok, bekleniyor…');},600);}
-function leave(msg){netClose();running=false;G=null;lock=null;role='solo';stopCamera();$('hud').hidden=true;$('coopMsg').textContent=msg;show('sCoop');}
+    if(net.joined&&net.started&&(running||Story.on)&&Date.now()-net.hostAt>5000)note('Kurucudan haber yok, bekleniyor…');},600);
+  /* hikâyede yer ve vuruşlar sık gönderilir */
+  const token=net.token,fast=setInterval(()=>{if(token!==net.token){clearInterval(fast);return;}if(!net.started||!Story.on)return;const o=Story.report();if(o)pub('g',Object.assign(o,{t:'sp',id:UID,game:net.game,n:++net.hitN}));},120);}
+function leave(msg){Story.stop();netClose();running=false;G=null;lock=null;role='solo';stopCamera();$('hud').hidden=true;coopScreen(netMode);$('coopMsg').textContent=msg;}
 function onHost(t,d){if(role!=='guest')return;
   if(d.t==='full'){if(d.to===UID)leave(d.started?'Bu oyun başlamış, sonraki oyunu bekle.':'Bu oyun dolu (4 kişi).');return;}
-  if(d.t==='bye'){leave(running?'Kurucu oyundan çıktı.':'Kurucu vazgeçti.');return;}
+  if(d.t==='bye'){leave(running||Story.on?'Kurucu oyundan çıktı.':'Kurucu vazgeçti.');return;}
   if(!Array.isArray(d.ids))return;const slot=d.ids.indexOf(UID)+1;if(!slot)return;net.slot=slot;net.hostAt=Date.now();
-  if(d.t==='l'){const n=d.ids.filter(Boolean).length+1,msg=`Oyuncu ${slot+1} sensin. Oyuncular: ${n}/4. Kurucunun başlatması bekleniyor…`;
+  if(d.t==='l'){if((d.mode==='story'||d.mode==='cam')&&d.mode!==netMode){netMode=d.mode;if(netMode==='cam')startCamera();}
+    const n=d.ids.filter(Boolean).length+1,msg=`Oyuncu ${slot+1} sensin. Oyuncular: ${n}/4. Kurucunun başlatması bekleniyor…`;
     if(!net.joined){net.joined=true;lobby('Katıldın!',msg);}else $('lobMsg').textContent=msg;return;}
+  if(d.t==='ss'){if(!Array.isArray(d.z))return;
+    if(d.game!==net.game){if(d.over)return;net.game=d.game;net.last=0;net.joined=net.started=true;netMode='story';if(DIFF[d.diff])prefs.diff=d.diff;G=null;running=false;Story.coop('guest',slot,d.slots,d.gate);}
+    if(!Story.on||d.seq<=net.last)return;net.last=d.seq;Story.apply(d);if($('note').textContent.startsWith('Kurucudan'))$('note').textContent='';return;}
   if(d.t!=='s')return;
   const ps=d.p.map(([used,on,hp,score,kills])=>({used:!!used,on:!!on,hp:+hp||0,score:+score||0,kills:+kills||0}));
   if(d.game!==net.game){if(d.over)return;net.game=d.game;net.last=0;net.joined=net.started=true;G={diff:d.diff,stage:d.stage,p:ps,z:[],queue:[],banner:'',over:false,left:0};lastHp=ps[slot].hp;begin();}
@@ -474,18 +500,19 @@ function onHost(t,d){if(role!=='guest')return;
 function guestSmooth(dt){for(const z of G.z){if(z.dead){z.dead+=dt;continue;}z.ph+=dt*(2+TYPES[z.t].speed*3);if(z.to!=null)z.d+=(z.to-z.d)*Math.min(1,dt*8);}}
 function guestHit(hits){pub('g',{t:'h',id:UID,game:net.game,n:++net.hitN,hits});}
 function note(s){$('note').textContent=s;setTimeout(()=>{if($('note').textContent===s)$('note').textContent=''},4000);}
-$('bHost').onclick=()=>{const p=permissions();p.then(host);};
+$('bHost').onclick=()=>{if(netMode==='cam')permissions().then(host);else{audio();host();}};
 $('bJoin').onclick=join;$('code').onkeydown=e=>{if(e.key==='Enter')join()};
 $('bGo').onclick=()=>{if(guestCount())startCoop();};
+
 $('bLeave').onclick=()=>{menu();};
 </script>
-<script src="hikaye.js?v=24"></script>
+<script src="hikaye.js?v=25"></script>
 <script>menu();</script>
 <script>
 /* Yenilikler: kullanıcıya görünen her güncellemede listenin BAŞINA yeni kayıt ekleyin (id bir artar).
    Görülmemiş kayıtlar açılışta bir kez gösterilir. */
 (()=>{
-const KEY='zombiex.yenilik',NEWS=[{"id": 24, "date": "2 Ocak 2027", "groups": [["Yeni", ["7. Bölüm: Kaçış. Caddeye giriş, ilk kavşak, ara sokak, ikinci cadde ve son cadde", "Son boss: Dev Zombi", "Helikoptere biniş, şehrin yukarıdan görünüşü ve sesli son yazısı", "Her aşamada kayıt ve +25 can"]]]}, {"id": 23, "date": "2 Ocak 2027", "groups": [["Yeni", ["Duraklat menüsünde bakış hassasiyeti: Düşük, Orta, Yüksek", "Nişan yakındaki zombiye hafifçe yapışıyor"]], ["Değişti", ["Bakış çubuğu yavaşlatıldı; küçük itişte ince ayar yapılıyor"]]]}, {"id": 22, "date": "2 Ocak 2027", "groups": [["Yeni", ["Hikâye Modunda karakteri sen yürütüyorsun: sol başparmak yürütür, sağ başparmak sağa, sola, yukarı, aşağı baktırır", "Gidilecek yönü gösteren yeşil ok"]], ["Değişti", ["Nişan ekranın ortasında; zombinin üstüne gelince silah kendisi ateş eder", "Can ve bomba kutuları yanlarından geçince de alınıyor"]]]}, {"id": 21, "date": "2 Ocak 2027", "groups": [["Değişti", ["Hastanede altyazılar azaltıldı", "Dev zombi artık arkandan geliyor"]], ["Düzeltildi", ["Hastanede kısımlar arasında açık kapıdan yürüyerek geçiliyor", "Yerdeki kare şekiller yerine kan lekeleri ve yatan bir görevli"]]]}, {"id": 20, "date": "2 Ocak 2027", "groups": [["Yeni", ["6. bölüm: Hastane. Acil servis ve eczane, laboratuvar, morg, güvenlik merkezi, yan bahçe", "Altyazılı sinematik sahneler (dokununca ilerler, ATLA ile geçilir)", "Donmuş zombiler, Enfekte Güvenlik Görevlisi ve Bahçe Canavarı"]], ["Değişti", ["Hastane önündeki patrondan sonra oyun hastanenin içinde devam ediyor"]]]}, {"id": 19, "date": "2 Ocak 2027", "groups": [["Düzeltildi", ["Dar sokak artık duvarda bitmiyor, sağa dönüp geniş caddeye çıkıyor", "Hastane yolu da duvarın dibinde bitmiyor, hastane önüne açılıyor"]]]}, {"id": 18, "date": "2 Ocak 2027", "groups": [["Değişti", ["Oyun hastanenin önünde tek büyük patronla bitiyor; hastaneye girilmiyor"]], ["Düzeltildi", ["Market ve giyim mağazasının içi artık girişte ve sonraki kısımda aynı", "Giyim mağazasına da markette olduğu gibi kapıdan düz giriliyor"]]]}, {"id": 17, "date": "1 Ocak 2027", "groups": [["Yeni", ["Sağa sola bakma: çatışmada nişanı ekranın kenarına dayayınca o yana dönersin", "Ekran dışındaki zombi için kırmızı ok", "Sokak tabelaları, giyim mağazası ve hastane lobisinde final"]], ["Değişti", ["5. bölüm baştan: cadde ve market, balkonlu dar sokak, geniş cadde ve giyim mağazası, hastane yolu, hastane"]], ["Düzeltildi", ["Markete duvarın içinden girilmesi ve köşedeki dönüşler", "Zombilerin ekran dışında kalıp görünmeden vurması"]]]}, {"id": 16, "date": "1 Ocak 2027", "groups": [["Yeni", ["Can ve bomba kutuları: almak için nişanı üstüne getir", "Üç yeni zombi: tüküren (yeşil), üstüne atlayan (kırmızı), kolu uzayan (mor)", "Devam Et: kaldığın kısımdan sürdür", "Bölüm Seç ekranı ve oyun sonu özeti"]], ["Değişti", ["Beş patron artık yalnız oyunun en sonunda, sırayla geliyor", "Zombiler daha hızlı; kısım aralarında daha az can yenileniyor"]], ["Düzeltildi", ["Patronların bazı yerlerde hiç vuramaması", "Bölüm seçince yanlış görünen zombi sayacı"]]]}, {"id": 15, "date": "1 Ocak 2027", "groups": [["Yeni", ["5. bölüm: Cadde (istasyon çıkışı, ana cadde, ara sokak, market, meydan)", "Vurunca patlayan arabalar", "Yağmur, yanıp sönen sokak lambaları, yukarıdan atlayan zombiler"]]]}, {"id": 14, "date": "31 Aralık 2026", "groups": [["Değişti", ["Zombi sesleri yenilendi: daha gerçekçi inleme, hırlama, çığlık ve patron kükremesi"]]]}, {"id": 13, "date": "31 Aralık 2026", "groups": [["Yeni", ["4. bölüm: Vagonlar. Sonda yürüyen merdivenler, turnikeler, büyük patron ve karanlık koridor", "Raylar bölümünün sonunda önü parçalanmış tren"]], ["Değişti", ["Raylar baştan yapıldı: istasyondan istasyona, küçük merdivenle raylara inip çıkılıyor", "Rayların sonunda kapı yok; tünel yüksek ve karanlık, ışıklar duvarlarda"]]]}, {"id": 12, "date": "31 Aralık 2026", "groups": [["Yeni", ["3. bölüm: Raylar. Tel kapıdan raylara iniliyor, her geçiş bir istasyon", "Sağa ayrılan tüneller bariyerle kapalı, yol soldan devam ediyor", "Sonda yürüyen merdiven ve turnikelerde en büyük patron"]], ["Değişti", ["Tünelde yalnız büyük odaya çıkan merdiven kaldı", "Metro bölümünde merdiven yok"]]]}, {"id": 11, "date": "31 Aralık 2026", "groups": [["Yeni", ["2. bölüm: Metro İstasyonu (5 kapı, sonunda trenli peron)", "Tünelin sonundaki büyük odada demir kapı; metroya buradan çıkılıyor", "Hikâye ekranından doğrudan 2. bölüm başlatılabiliyor"]], ["Değişti", ["Üstteki KAPI yazısı yerine TÜNEL ve METRO yazıyor"]]]}, {"id": 10, "date": "31 Aralık 2026", "groups": [["Değişti", ["Eski düz resimli zombiler kaldırıldı; yalnız yeni karakterler geliyor", "Hikâye Modunda ekrandaki bölüm adı ve yönlendirme yazıları kaldırıldı"]]]}, {"id": 9, "date": "31 Aralık 2026", "groups": [["Yeni", ["36 yeni zombi karakteri ve 5 yeni patron: Kasap, Pençeli, Zırhlı Gardiyan, Mutant, Zindan Lordu", "Zombiler artık kalabalık gruplar halinde geliyor", "Zombi sesleri: inleme, hırlama, çığlık, patron kükremesi"]], ["Değişti", ["Hikâye Modunda her kapının sonunda ayrı bir patron var", "Kalabalıkta aynı anda en çok 3 zombi vurabilir"]]]}, {"id": 8, "date": "30 Aralık 2026", "groups": [["Yeni", ["Parmakla sürüklenen + nişan; zombinin üstündeyken ateş eder"]], ["Değişti", ["Silah ve el görselleri kaldırıldı", "Alttaki düğmelerde yalnız silah isimleri"]], ["Düzeltildi", ["Vurulan zombi artık bembeyaz parlamıyor"]]]}, {"id": 7, "date": "30 Aralık 2026", "groups": [["Düzeltildi", ["Oyun yeni sürümü kendisi fark edip yenileniyor"]]]}, {"id": 6, "date": "30 Aralık 2026", "groups": [["Yeni", ["Ana menünün altında sürüm bilgisi"]]]}, {"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
+const KEY='zombiex.yenilik',NEWS=[{"id": 25, "date": "2 Ocak 2027", "groups": [["Yeni", ["Online Hikâye Modu: 2-4 kişi kodla birlikte oynar; baştan sona ya da bölüm seçerek", "Hikâye Modunda harita: gidilecek yol, zombiler (kırmızı nokta) ve arkadaşların"]], ["Değişti", ["Menü Tek Kişi Oyna ve Online Oyna olarak ayrıldı"]]]}, {"id": 24, "date": "2 Ocak 2027", "groups": [["Yeni", ["7. Bölüm: Kaçış. Caddeye giriş, ilk kavşak, ara sokak, ikinci cadde ve son cadde", "Son boss: Dev Zombi", "Helikoptere biniş, şehrin yukarıdan görünüşü ve sesli son yazısı", "Her aşamada kayıt ve +25 can"]]]}, {"id": 23, "date": "2 Ocak 2027", "groups": [["Yeni", ["Duraklat menüsünde bakış hassasiyeti: Düşük, Orta, Yüksek", "Nişan yakındaki zombiye hafifçe yapışıyor"]], ["Değişti", ["Bakış çubuğu yavaşlatıldı; küçük itişte ince ayar yapılıyor"]]]}, {"id": 22, "date": "2 Ocak 2027", "groups": [["Yeni", ["Hikâye Modunda karakteri sen yürütüyorsun: sol başparmak yürütür, sağ başparmak sağa, sola, yukarı, aşağı baktırır", "Gidilecek yönü gösteren yeşil ok"]], ["Değişti", ["Nişan ekranın ortasında; zombinin üstüne gelince silah kendisi ateş eder", "Can ve bomba kutuları yanlarından geçince de alınıyor"]]]}, {"id": 21, "date": "2 Ocak 2027", "groups": [["Değişti", ["Hastanede altyazılar azaltıldı", "Dev zombi artık arkandan geliyor"]], ["Düzeltildi", ["Hastanede kısımlar arasında açık kapıdan yürüyerek geçiliyor", "Yerdeki kare şekiller yerine kan lekeleri ve yatan bir görevli"]]]}, {"id": 20, "date": "2 Ocak 2027", "groups": [["Yeni", ["6. bölüm: Hastane. Acil servis ve eczane, laboratuvar, morg, güvenlik merkezi, yan bahçe", "Altyazılı sinematik sahneler (dokununca ilerler, ATLA ile geçilir)", "Donmuş zombiler, Enfekte Güvenlik Görevlisi ve Bahçe Canavarı"]], ["Değişti", ["Hastane önündeki patrondan sonra oyun hastanenin içinde devam ediyor"]]]}, {"id": 19, "date": "2 Ocak 2027", "groups": [["Düzeltildi", ["Dar sokak artık duvarda bitmiyor, sağa dönüp geniş caddeye çıkıyor", "Hastane yolu da duvarın dibinde bitmiyor, hastane önüne açılıyor"]]]}, {"id": 18, "date": "2 Ocak 2027", "groups": [["Değişti", ["Oyun hastanenin önünde tek büyük patronla bitiyor; hastaneye girilmiyor"]], ["Düzeltildi", ["Market ve giyim mağazasının içi artık girişte ve sonraki kısımda aynı", "Giyim mağazasına da markette olduğu gibi kapıdan düz giriliyor"]]]}, {"id": 17, "date": "1 Ocak 2027", "groups": [["Yeni", ["Sağa sola bakma: çatışmada nişanı ekranın kenarına dayayınca o yana dönersin", "Ekran dışındaki zombi için kırmızı ok", "Sokak tabelaları, giyim mağazası ve hastane lobisinde final"]], ["Değişti", ["5. bölüm baştan: cadde ve market, balkonlu dar sokak, geniş cadde ve giyim mağazası, hastane yolu, hastane"]], ["Düzeltildi", ["Markete duvarın içinden girilmesi ve köşedeki dönüşler", "Zombilerin ekran dışında kalıp görünmeden vurması"]]]}, {"id": 16, "date": "1 Ocak 2027", "groups": [["Yeni", ["Can ve bomba kutuları: almak için nişanı üstüne getir", "Üç yeni zombi: tüküren (yeşil), üstüne atlayan (kırmızı), kolu uzayan (mor)", "Devam Et: kaldığın kısımdan sürdür", "Bölüm Seç ekranı ve oyun sonu özeti"]], ["Değişti", ["Beş patron artık yalnız oyunun en sonunda, sırayla geliyor", "Zombiler daha hızlı; kısım aralarında daha az can yenileniyor"]], ["Düzeltildi", ["Patronların bazı yerlerde hiç vuramaması", "Bölüm seçince yanlış görünen zombi sayacı"]]]}, {"id": 15, "date": "1 Ocak 2027", "groups": [["Yeni", ["5. bölüm: Cadde (istasyon çıkışı, ana cadde, ara sokak, market, meydan)", "Vurunca patlayan arabalar", "Yağmur, yanıp sönen sokak lambaları, yukarıdan atlayan zombiler"]]]}, {"id": 14, "date": "31 Aralık 2026", "groups": [["Değişti", ["Zombi sesleri yenilendi: daha gerçekçi inleme, hırlama, çığlık ve patron kükremesi"]]]}, {"id": 13, "date": "31 Aralık 2026", "groups": [["Yeni", ["4. bölüm: Vagonlar. Sonda yürüyen merdivenler, turnikeler, büyük patron ve karanlık koridor", "Raylar bölümünün sonunda önü parçalanmış tren"]], ["Değişti", ["Raylar baştan yapıldı: istasyondan istasyona, küçük merdivenle raylara inip çıkılıyor", "Rayların sonunda kapı yok; tünel yüksek ve karanlık, ışıklar duvarlarda"]]]}, {"id": 12, "date": "31 Aralık 2026", "groups": [["Yeni", ["3. bölüm: Raylar. Tel kapıdan raylara iniliyor, her geçiş bir istasyon", "Sağa ayrılan tüneller bariyerle kapalı, yol soldan devam ediyor", "Sonda yürüyen merdiven ve turnikelerde en büyük patron"]], ["Değişti", ["Tünelde yalnız büyük odaya çıkan merdiven kaldı", "Metro bölümünde merdiven yok"]]]}, {"id": 11, "date": "31 Aralık 2026", "groups": [["Yeni", ["2. bölüm: Metro İstasyonu (5 kapı, sonunda trenli peron)", "Tünelin sonundaki büyük odada demir kapı; metroya buradan çıkılıyor", "Hikâye ekranından doğrudan 2. bölüm başlatılabiliyor"]], ["Değişti", ["Üstteki KAPI yazısı yerine TÜNEL ve METRO yazıyor"]]]}, {"id": 10, "date": "31 Aralık 2026", "groups": [["Değişti", ["Eski düz resimli zombiler kaldırıldı; yalnız yeni karakterler geliyor", "Hikâye Modunda ekrandaki bölüm adı ve yönlendirme yazıları kaldırıldı"]]]}, {"id": 9, "date": "31 Aralık 2026", "groups": [["Yeni", ["36 yeni zombi karakteri ve 5 yeni patron: Kasap, Pençeli, Zırhlı Gardiyan, Mutant, Zindan Lordu", "Zombiler artık kalabalık gruplar halinde geliyor", "Zombi sesleri: inleme, hırlama, çığlık, patron kükremesi"]], ["Değişti", ["Hikâye Modunda her kapının sonunda ayrı bir patron var", "Kalabalıkta aynı anda en çok 3 zombi vurabilir"]]]}, {"id": 8, "date": "30 Aralık 2026", "groups": [["Yeni", ["Parmakla sürüklenen + nişan; zombinin üstündeyken ateş eder"]], ["Değişti", ["Silah ve el görselleri kaldırıldı", "Alttaki düğmelerde yalnız silah isimleri"]], ["Düzeltildi", ["Vurulan zombi artık bembeyaz parlamıyor"]]]}, {"id": 7, "date": "30 Aralık 2026", "groups": [["Düzeltildi", ["Oyun yeni sürümü kendisi fark edip yenileniyor"]]]}, {"id": 6, "date": "30 Aralık 2026", "groups": [["Yeni", ["Ana menünün altında sürüm bilgisi"]]]}, {"id": 5, "date": "30 Aralık 2026", "groups": [["Yeni", ["Zindan artık 5 kapı: giriş, merdivenler, dehlizler, kule yolu ve taht salonu", "Taht salonunda en büyük patron", "Ölünce kaldığın kapıdan devam edebilirsin"]]]}, {"id": 4, "date": "30 Aralık 2026", "groups": [["Yeni", ["9 yeni hareketli zombi: yürüyor, pençe atıyor, saldırıyor (iki yeni patron dahil)"]], ["Düzeltildi", ["Hikâye Modunda ilk sağ dönüşte karakter artık tam dönüyor"]]]}, {"id": 3, "date": "30 Aralık 2026", "groups": [["Yeni", ["Mod seçme menüsü", "Hikâye Modu: kamerasız, zindanda kendiliğinden yürüyüp karşıdan gelen zombileri vur (Bölüm 1)"]]]}, {"id": 2, "date": "27 Aralık 2026", "groups": [["Yeni", ["Silahlar ve eller artık gerçek görünümlü: bıçak, tabanca, tüfek, pompalı, samuray"]]]}, {"id": 1, "date": "26 Aralık 2026", "groups": [["Yeni", ["4 kişiye kadar birlikte oyun, herkesin canı ayrı", "Zombiye dokununca kilitlenip otomatik ateş", "Gerçekçi zombi resimleri; patron her 3. aşamada"]], ["Düzeltildi", ["Tüm zorluklarda aynı zombi çeşitleri geliyor", "Online oyunda bir güvenlik açığı kapatıldı"]]]}];
 document.getElementById('verT').textContent=`Sürüm ${NEWS[0].id} · ${NEWS[0].date}`;
 /* yeni sürüm var mı? version.txt, listedeki en büyük id ile aynı olmalı. Telefon eski sayfayı saklamışsa tazeleyip yeniden açar. */
 const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async v=>{
